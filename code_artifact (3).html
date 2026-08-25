@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="ja" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全国ラーメン学園 - 日本全国ご当地ラーメン学習アプリ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@400;500;700&family=Noto+Sans+JP:wght@300;400;600;800;900&family=Yuji+Mai&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ramen: {
+                            red: '#D32F2F',
+                            darkred: '#800000',
+                            gold: '#FFB300',
+                            broth: '#C67D0A',
+                            dark: '#181512',
+                            wood: '#2C1D11',
+                            paper: '#FFF8E7',
+                            noodle: '#FBC02D',
+                            card: '#241F1C'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', 'sans-serif'],
+                        yuji: ['"Yuji Mai"', 'serif'],
+                        kiwi: ['"Kiwi Maru"', 'serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #181512;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3e322b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #ffb300;
+        }
+
+        .tab-active {
+            border-bottom: 3px solid #ffb300;
+            color: #ffb300 !important;
+            font-weight: bold;
+        }
+
+        /* Pin Animation */
+        @keyframes pinBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        .animate-pin-bounce {
+            animation: pinBounce 2s infinite ease-in-out;
+        }
+
+        /* SVG Pin Pulse */
+        @keyframes svgPulse {
+            0% { r: 6; opacity: 1; }
+            100% { r: 16; opacity: 0; }
+        }
+        .pin-pulse-circle {
+            animation: svgPulse 2s infinite ease-out;
+        }
+
+        /* Line clamp for description cards */
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-ramen-dark text-gray-100 min-h-screen flex flex-col font-sans selection:bg-ramen-gold selection:text-ramen-dark">
+
+    <!-- Header / Navbar -->
+    <header class="bg-ramen-wood border-b-2 border-ramen-gold shadow-2xl sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <!-- Logo / Title -->
+                <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('map')">
+                    <div class="w-12 h-12 bg-ramen-red rounded-full flex items-center justify-center border-2 border-ramen-gold shadow-md text-2xl text-ramen-gold font-yuji">
+                        <i class="fa-solid font-bold fa-bowl-food"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold font-yuji tracking-wider text-amber-100 flex items-center gap-2">
+                            全国ラーメン学園
+                            <span class="text-[11px] bg-ramen-red text-amber-200 px-2 py-0.5 rounded-full font-sans border border-amber-400/50">究極版・30＋地域</span>
+                        </h1>
+                        <p class="text-xs text-amber-300/80 tracking-widest hidden sm:block">日本全国のご当地ラーメン・スープ・麺の歴史と文化を網羅する極上図鑑</p>
+                    </div>
+                </div>
+
+                <!-- Learning Progress -->
+                <div class="hidden md:flex items-center space-x-4 bg-black/50 px-4 py-2 rounded-xl border border-amber-900/50">
+                    <div class="text-right">
+                        <div class="text-xs text-amber-300">図鑑習得率</div>
+                        <div class="text-sm font-bold text-amber-400 font-mono" id="header-progress-text">0 / 31 (0%)</div>
+                    </div>
+                    <div class="w-28 bg-gray-800 h-3 rounded-full overflow-hidden border border-amber-800/60">
+                        <div id="header-progress-bar" class="bg-gradient-to-r from-amber-500 via-amber-400 to-red-500 h-full w-0 transition-all duration-500"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <nav class="flex space-x-2 sm:space-x-6 overflow-x-auto no-scrollbar border-t border-amber-950/60 pt-1">
+                <button onclick="switchTab('map')" id="tab-map" class="nav-tab px-3 py-2 text-sm sm:text-base font-medium text-gray-300 hover:text-amber-300 transition flex items-center gap-2 whitespace-nowrap tab-active">
+                    <i class="fa-solid fa-map-location-dot"></i> 精密全国マップ
+                </button>
+                <button onclick="switchTab('encyclopedia')" id="tab-encyclopedia" class="nav-tab px-3 py-2 text-sm sm:text-base font-medium text-gray-300 hover:text-amber-300 transition flex items-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-book-open"></i> ラーメン大全集
+                </button>
+                <button onclick="switchTab('quiz')" id="tab-quiz" class="nav-tab px-3 py-2 text-sm sm:text-base font-medium text-gray-300 hover:text-amber-300 transition flex items-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-graduation-cap"></i> ラーメンマイスター検定
+                </button>
+                <button onclick="switchTab('builder')" id="tab-builder" class="nav-tab px-3 py-2 text-sm sm:text-base font-medium text-gray-300 hover:text-amber-300 transition flex items-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-utensils"></i> My丼クラフト
+                </button>
+                <button onclick="switchTab('glossary')" id="tab-glossary" class="nav-tab px-3 py-2 text-sm sm:text-base font-medium text-gray-300 hover:text-amber-300 transition flex items-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-lightbulb"></i> 用語・マナー・名店
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- SECTION 1: MAP VIEW -->
+        <section id="section-map" class="space-y-6">
+            <!-- Banner -->
+            <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-ramen-darkred via-ramen-wood to-zinc-900 border border-amber-800/40 p-6 sm:p-8 shadow-2xl">
+                <div class="relative z-10 max-w-2xl">
+                    <span class="inline-block px-3 py-1 bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs rounded-full mb-3 font-semibold">
+                        <i class="fa-solid fa-compass mr-1"></i> 日本全国 ラーメン巡りの旅
+                    </span>
+                    <h2 class="text-2xl sm:text-4xl font-extrabold font-yuji text-amber-100 mb-3 leading-tight">
+                        風土が生んだ名物味！<br class="hidden sm:inline"><span class="text-amber-400">日本全国ご当地ラーメン</span>の決定版マップ
+                    </h2>
+                    <p class="text-xs sm:text-base text-gray-300 leading-relaxed mb-4">
+                        気候・出汁・麺の太さ・ご当地の食文化が織りなす全国30以上のラーメンジャンルを完全収録。地図上の正確なピンから各ご当地の一杯を深く学びましょう！
+                    </p>
+                    <div class="flex flex-wrap gap-2 text-xs">
+                        <span class="px-2.5 py-1 bg-black/60 rounded-lg text-amber-200 border border-amber-900/50 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> 味噌系</span>
+                        <span class="px-2.5 py-1 bg-black/60 rounded-lg text-amber-200 border border-amber-900/50 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-700"></span> 醤油系</span>
+                        <span class="px-2.5 py-1 bg-black/60 rounded-lg text-amber-200 border border-amber-900/50 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span> 塩系</span>
+                        <span class="px-2.5 py-1 bg-black/60 rounded-lg text-amber-200 border border-amber-900/50 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-orange-300"></span> 豚骨系</span>
+                        <span class="px-2.5 py-1 bg-black/60 rounded-lg text-amber-200 border border-amber-900/50 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> 旨辛・変わり種</span>
+                    </div>
+                </div>
+                <div class="absolute right-4 -bottom-6 opacity-15 text-ramen-gold text-9xl pointer-events-none hidden md:block">
+                    <i class="fa-solid fa-bowl-rice"></i>
+                </div>
+            </div>
+
+            <!-- Filters Bar -->
+            <div class="bg-ramen-card border border-amber-900/40 rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <!-- Soup Filter -->
+                    <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                        <span class="text-xs text-amber-300 font-semibold whitespace-nowrap"><i class="fa-solid fa-filter mr-1"></i>スープ:</span>
+                        <button onclick="filterBySoup('all')" class="soup-filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500 text-ramen-dark shadow transition">すべて</button>
+                        <button onclick="filterBySoup('みそ')" class="soup-filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-zinc-800 text-gray-300 hover:bg-zinc-700 transition">味噌</button>
+                        <button onclick="filterBySoup('しょうゆ')" class="soup-filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-zinc-800 text-gray-300 hover:bg-zinc-700 transition">醤油</button>
+                        <button onclick="filterBySoup('塩')" class="soup-filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-zinc-800 text-gray-300 hover:bg-zinc-700 transition">塩</button>
+                        <button onclick="filterBySoup('とんこつ')" class="soup-filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-zinc-800 text-gray-300 hover:bg-zinc-700 transition">豚骨</button>
+                        <button onclick="filterBySoup('煮干し・魚介')" class="soup-filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-zinc-800 text-gray-300 hover:bg-zinc-700 transition">煮干し/魚介</button>
+                        <button onclick="filterBySoup('旨辛・個性派')" class="soup-filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-zinc-800 text-gray-300 hover:bg-zinc-700 transition">旨辛/個性派</button>
+                    </div>
+
+                    <!-- Region Filter -->
+                    <div class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                        <span class="text-xs text-amber-300 font-semibold whitespace-nowrap"><i class="fa-solid fa-location-dot mr-1"></i>地域:</span>
+                        <button onclick="filterByRegion('all')" class="region-filter-btn px-2.5 py-1 text-xs rounded-md bg-amber-500 text-ramen-dark font-bold shadow">全国</button>
+                        <button onclick="filterByRegion('北海道')" class="region-filter-btn px-2.5 py-1 text-xs rounded-md bg-zinc-800 text-gray-300 hover:bg-zinc-700">北海道</button>
+                        <button onclick="filterByRegion('東北')" class="region-filter-btn px-2.5 py-1 text-xs rounded-md bg-zinc-800 text-gray-300 hover:bg-zinc-700">東北</button>
+                        <button onclick="filterByRegion('関東')" class="region-filter-btn px-2.5 py-1 text-xs rounded-md bg-zinc-800 text-gray-300 hover:bg-zinc-700">関東</button>
+                        <button onclick="filterByRegion('中部')" class="region-filter-btn px-2.5 py-1 text-xs rounded-md bg-zinc-800 text-gray-300 hover:bg-zinc-700">中部</button>
+                        <button onclick="filterByRegion('関西')" class="region-filter-btn px-2.5 py-1 text-xs rounded-md bg-zinc-800 text-gray-300 hover:bg-zinc-700">関西</button>
+                        <button onclick="filterByRegion('中国・四国')" class="region-filter-btn px-2.5 py-1 text-xs rounded-md bg-zinc-800 text-gray-300 hover:bg-zinc-700">中国・四国</button>
+                        <button onclick="filterByRegion('九州・沖縄')" class="region-filter-btn px-2.5 py-1 text-xs rounded-md bg-zinc-800 text-gray-300 hover:bg-zinc-700">九州・沖縄</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Map & List Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- SVG Japan Map Container (Pins embedded inside SVG so they never shift!) -->
+                <div class="lg:col-span-7 bg-ramen-card border border-amber-900/40 rounded-2xl p-4 sm:p-5 shadow-xl relative min-h-[480px] flex flex-col justify-between overflow-hidden">
+                    <div class="flex justify-between items-center mb-2 z-10">
+                        <h3 class="text-base sm:text-lg font-bold text-amber-200 font-yuji flex items-center gap-2">
+                            <i class="fa-solid fa-map-marked-alt text-amber-400"></i> 全国インタラクティブ地図
+                        </h3>
+                        <span class="text-xs text-amber-400 bg-amber-950 px-3 py-1 rounded-full border border-amber-800" id="map-counter-text">表示中: 31種類</span>
+                    </div>
+
+                    <!-- SVG MAP WITH DIRECT EMBEDDED PINS -->
+                    <div class="relative w-full h-[400px] sm:h-[480px] flex items-center justify-center my-auto bg-black/20 rounded-xl border border-amber-900/20 p-2">
+                        <svg id="japan-svg-map" viewBox="0 0 800 600" class="w-full h-full max-h-[480px] select-none filter drop-shadow-lg">
+                            <!-- Japan Map Region Shapes -->
+                            <g fill="#28221D" stroke="#52433b" stroke-width="2" class="transition-colors">
+                                <!-- Hokkaido -->
+                                <path d="M 520 30 L 660 20 L 730 70 L 690 150 L 600 170 L 530 140 L 515 70 Z" class="hover:fill-amber-950 cursor-pointer transition" onclick="filterByRegion('北海道')" />
+                                <!-- Tohoku -->
+                                <path d="M 520 180 L 600 180 L 590 310 L 510 310 L 500 240 Z" class="hover:fill-amber-950 cursor-pointer transition" onclick="filterByRegion('東北')" />
+                                <!-- Kanto -->
+                                <path d="M 470 320 L 580 310 L 580 420 L 490 420 L 460 360 Z" class="hover:fill-amber-950 cursor-pointer transition" onclick="filterByRegion('関東')" />
+                                <!-- Chubu -->
+                                <path d="M 380 290 L 500 290 L 480 410 L 380 400 L 370 340 Z" class="hover:fill-amber-950 cursor-pointer transition" onclick="filterByRegion('中部')" />
+                                <!-- Kansai -->
+                                <path d="M 310 340 L 380 340 L 380 430 L 320 440 L 300 390 Z" class="hover:fill-amber-950 cursor-pointer transition" onclick="filterByRegion('関西')" />
+                                <!-- Chugoku -->
+                                <path d="M 210 330 L 310 330 L 300 390 L 210 380 Z" class="hover:fill-amber-950 cursor-pointer transition" onclick="filterByRegion('中国・四国')" />
+                                <!-- Shikoku -->
+                                <path d="M 220 400 L 310 400 L 290 450 L 210 440 Z" class="hover:fill-amber-950 cursor-pointer transition" onclick="filterByRegion('中国・四国')" />
+                                <!-- Kyushu -->
+                                <path d="M 120 370 L 200 360 L 210 490 L 140 520 L 100 440 Z" class="hover:fill-amber-950 cursor-pointer transition" onclick="filterByRegion('九州・沖縄')" />
+                                <!-- Okinawa -->
+                                <path d="M 70 530 L 120 530 L 120 570 L 70 570 Z" class="hover:fill-amber-950 cursor-pointer transition" onclick="filterByRegion('九州・沖縄')" />
+                            </g>
+
+                            <!-- Region Text Labels -->
+                            <g fill="#71717a" font-size="13" font-weight="bold" pointer-events="none" font-family="Noto Sans JP">
+                                <text x="610" y="60">北海道</text>
+                                <text x="540" y="240">東北</text>
+                                <text x="525" y="365">関東</text>
+                                <text x="420" y="340">中部</text>
+                                <text x="335" y="380">関西</text>
+                                <text x="240" y="355">中国</text>
+                                <text x="245" y="425">四国</text>
+                                <text x="135" y="440">九州</text>
+                                <text x="75" y="520">沖縄</text>
+                            </g>
+
+                            <!-- SVG Layer for Dynamic Pins -->
+                            <g id="svg-pins-layer"></g>
+                        </svg>
+                    </div>
+
+                    <div class="text-xs text-center text-gray-400 mt-2 bg-black/40 py-2 rounded-lg border border-zinc-800 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-circle-dot text-amber-400"></i> ピンを押すとラーメンの詳細が開きます。地図上のエリア選択で絞り込みも可能！
+                    </div>
+                </div>
+
+                <!-- Ramen List Stream -->
+                <div class="lg:col-span-5 flex flex-col space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base sm:text-lg font-bold text-amber-200 font-yuji flex items-center gap-2">
+                            <i class="fa-solid fa-list text-amber-400"></i> ご当地ラーメン一覧
+                        </h3>
+                        <span class="text-xs text-gray-400">クリックで詳細解説</span>
+                    </div>
+
+                    <div id="map-ramen-list" class="space-y-2.5 max-h-[520px] overflow-y-auto pr-1">
+                        <!-- Dynamic rendered cards -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- SECTION 2: ENCYCLOPEDIA (RAMEN TAIZEN) -->
+        <section id="section-encyclopedia" class="space-y-6 hidden">
+            <div class="bg-ramen-card border border-amber-900/40 rounded-2xl p-6 shadow-xl">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-4 border-b border-amber-900/40">
+                    <div>
+                        <h2 class="text-2xl font-bold font-yuji text-amber-100 flex items-center gap-3">
+                            <i class="fa-solid fa-book-bookmark text-amber-400"></i> 全国ご当地ラーメン大全集
+                        </h2>
+                        <p class="text-xs text-gray-400 mt-1">出汁の系統・麺の加水率・発祥の歴史・地元での食文化まで完全解剖</p>
+                    </div>
+
+                    <!-- Search Input -->
+                    <div class="relative w-full md:w-80">
+                        <input type="text" id="encyclopedia-search" oninput="searchRamenEncyclopedia()" placeholder="名前・県名・スープ・具材で検索..." class="w-full bg-black/70 border border-amber-900/70 rounded-xl px-4 py-2.5 pl-10 text-sm text-amber-100 focus:outline-none focus:border-amber-400 transition">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-amber-500 text-sm"></i>
+                    </div>
+                </div>
+
+                <!-- Grid -->
+                <div id="encyclopedia-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <!-- Dynamic Grid Content -->
+                </div>
+            </div>
+        </section>
+
+
+        <!-- SECTION 3: QUIZ MODE (RAMEN MEISTER KENTEI) -->
+        <section id="section-quiz" class="space-y-6 hidden">
+            <div class="max-w-3xl mx-auto bg-ramen-card border border-amber-900/40 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+                
+                <!-- Start Screen -->
+                <div id="quiz-start-screen" class="text-center space-y-6 py-6">
+                    <div class="w-20 h-20 bg-ramen-red rounded-full flex items-center justify-center text-4xl text-amber-300 mx-auto border-2 border-ramen-gold shadow-xl">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                    </div>
+                    <h2 class="text-3xl font-extrabold font-yuji text-amber-100">全国ラーメンマイスター検定</h2>
+                    <p class="text-gray-300 text-sm max-w-lg mx-auto leading-relaxed">
+                        北は北海道から南は九州・沖縄まで！ご当地ラーメンの出汁・麺・歴史・マナーに関するマニアックなクイズ（全10問）に挑戦しましょう。
+                    </p>
+                    <div class="bg-black/50 p-4 rounded-xl border border-amber-900/40 max-w-md mx-auto grid grid-cols-3 gap-2 text-center text-xs">
+                        <div>
+                            <div class="text-amber-400 font-bold text-base">全10問</div>
+                            <div class="text-gray-400">問題数</div>
+                        </div>
+                        <div>
+                            <div class="text-amber-400 font-bold text-base">4択形式</div>
+                            <div class="text-gray-400">選択</div>
+                        </div>
+                        <div>
+                            <div class="text-amber-400 font-bold text-base">称号認定</div>
+                            <div class="text-gray-400">クリア特典</div>
+                        </div>
+                    </div>
+                    <button onclick="startQuiz()" class="px-8 py-3.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-ramen-dark font-extrabold rounded-xl shadow-xl transform hover:-translate-y-0.5 transition text-base">
+                        <i class="fa-solid fa-play mr-2"></i> 検定にチャレンジ！
+                    </button>
+                </div>
+
+                <!-- Playing Screen -->
+                <div id="quiz-play-screen" class="hidden space-y-6">
+                    <div class="flex justify-between items-center pb-3 border-b border-amber-900/40">
+                        <span class="text-xs font-bold text-amber-400" id="quiz-progress-text">第 1 / 10 問</span>
+                        <span class="text-xs text-amber-300 bg-amber-950 px-3 py-1 rounded-full border border-amber-800" id="quiz-score-live">現在のスコア: 0点</span>
+                    </div>
+
+                    <div class="bg-black/60 p-5 rounded-xl border border-amber-900/50">
+                        <span id="quiz-category" class="inline-block px-2.5 py-0.5 bg-ramen-red text-amber-200 text-xs rounded mb-2 font-semibold">ご当地の歴史</span>
+                        <h3 id="quiz-question" class="text-lg sm:text-xl font-bold text-amber-100 font-yuji leading-relaxed">
+                            問題が読み込まれます
+                        </h3>
+                    </div>
+
+                    <div id="quiz-options" class="grid grid-cols-1 gap-3">
+                        <!-- Dynamic Buttons -->
+                    </div>
+
+                    <!-- Explanation -->
+                    <div id="quiz-explanation-box" class="hidden bg-amber-950/90 border border-amber-600/50 rounded-xl p-4 space-y-2">
+                        <div class="flex items-center gap-2 font-bold text-sm" id="quiz-result-badge"></div>
+                        <p id="quiz-explanation-text" class="text-xs sm:text-sm text-gray-200 leading-relaxed"></p>
+                        <button onclick="nextQuestion()" class="w-full mt-2 py-2.5 bg-amber-500 hover:bg-amber-400 text-ramen-dark font-bold text-sm rounded-lg shadow transition flex items-center justify-center gap-2">
+                            次の問題へ <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Result Screen -->
+                <div id="quiz-result-screen" class="hidden text-center space-y-6 py-4">
+                    <div class="w-24 h-24 bg-gradient-to-tr from-amber-600 to-yellow-400 rounded-full flex items-center justify-center text-5xl text-ramen-dark mx-auto shadow-2xl border-4 border-amber-200">
+                        <i class="fa-solid fa-trophy" id="quiz-result-icon"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs text-amber-400 uppercase tracking-widest font-semibold">検定結果発表</span>
+                        <h3 class="text-3xl font-extrabold font-yuji text-amber-100 mt-1" id="quiz-result-rank">ラーメン達人級</h3>
+                        <p class="text-4xl font-extrabold font-mono text-ramen-gold my-3" id="quiz-result-score">100 / 100点</p>
+                        <p class="text-sm text-gray-300 max-w-md mx-auto leading-relaxed" id="quiz-result-desc">素晴らしい知識です！</p>
+                    </div>
+
+                    <div class="flex justify-center gap-4 pt-2">
+                        <button onclick="startQuiz()" class="px-6 py-2.5 bg-ramen-red hover:bg-red-700 text-amber-100 font-bold rounded-xl text-sm border border-amber-500/40 shadow">
+                            <i class="fa-solid fa-rotate-right mr-1"></i> 再挑戦する
+                        </button>
+                        <button onclick="switchTab('map')" class="px-6 py-2.5 bg-zinc-800 hover:bg-zinc-700 text-amber-200 font-bold rounded-xl text-sm border border-zinc-700">
+                            <i class="fa-solid fa-map-marked-alt mr-1"></i> マップへ戻る
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+
+        <!-- SECTION 4: MY BOWL SIMULATOR (RAMEN CRAFT) -->
+        <section id="section-builder" class="space-y-6 hidden">
+            <div class="bg-ramen-card border border-amber-900/40 rounded-2xl p-6 shadow-xl">
+                <div class="mb-6 pb-4 border-b border-amber-900/40 flex flex-col md:flex-row justify-between md:items-center gap-2">
+                    <div>
+                        <h2 class="text-2xl font-bold font-yuji text-amber-100 flex items-center gap-3">
+                            <i class="fa-solid fa-bowl-rice text-amber-400"></i> My丼クラフト（オリジナル丼シミュレーター）
+                        </h2>
+                        <p class="text-xs text-gray-400">出汁・タレ・麺・トッピングを自由に掛け合わせて実在ご当地スタイルの再現度と味覚バランスを分析！</p>
+                    </div>
+                    <button onclick="resetCustomBowl()" class="self-start md:self-auto px-3 py-1.5 bg-black/60 hover:bg-black/90 text-xs text-amber-300 border border-amber-900 rounded-lg">
+                        <i class="fa-solid fa-arrows-rotate mr-1"></i> 初期化
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <!-- Builder Options -->
+                    <div class="lg:col-span-7 space-y-5">
+                        
+                        <!-- 1. Dashi -->
+                        <div class="bg-black/50 p-4 rounded-xl border border-amber-900/40 space-y-2">
+                            <label class="text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+                                <span class="w-5 h-5 bg-amber-500 text-ramen-dark rounded-full inline-flex items-center justify-center text-xs font-bold">1</span> ベース出汁 (Dashi)
+                            </label>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs" id="builder-dashi-options"></div>
+                        </div>
+
+                        <!-- 2. Tare -->
+                        <div class="bg-black/50 p-4 rounded-xl border border-amber-900/40 space-y-2">
+                            <label class="text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+                                <span class="w-5 h-5 bg-amber-500 text-ramen-dark rounded-full inline-flex items-center justify-center text-xs font-bold">2</span> カエシ・タレ (Tare)
+                            </label>
+                            <div class="grid grid-cols-3 gap-2 text-xs" id="builder-tare-options"></div>
+                        </div>
+
+                        <!-- 3. Noodle -->
+                        <div class="bg-black/50 p-4 rounded-xl border border-amber-900/40 space-y-2">
+                            <label class="text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+                                <span class="w-5 h-5 bg-amber-500 text-ramen-dark rounded-full inline-flex items-center justify-center text-xs font-bold">3</span> 麺のタイプ (Noodle)
+                            </label>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs" id="builder-noodle-options"></div>
+                        </div>
+
+                        <!-- 4. Toppings -->
+                        <div class="bg-black/50 p-4 rounded-xl border border-amber-900/40 space-y-2">
+                            <label class="text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center justify-between">
+                                <span class="flex items-center gap-1.5">
+                                    <span class="w-5 h-5 bg-amber-500 text-ramen-dark rounded-full inline-flex items-center justify-center text-xs font-bold">4</span> トッピング (複数選択)
+                                </span>
+                                <span class="text-[10px] text-gray-400">最大4種まで</span>
+                            </label>
+                            <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 text-xs" id="builder-topping-options"></div>
+                        </div>
+
+                    </div>
+
+                    <!-- Bowl Display & Stats -->
+                    <div class="lg:col-span-5 flex flex-col space-y-4">
+                        <div class="bg-gradient-to-b from-amber-950/40 to-black p-6 rounded-2xl border border-amber-800/50 text-center flex flex-col items-center justify-center relative min-h-[310px] shadow-2xl">
+                            
+                            <!-- Visual Graphic Bowl -->
+                            <div class="relative w-52 h-52 sm:w-60 sm:h-60 rounded-full bg-amber-950 border-8 border-ramen-red shadow-2xl flex items-center justify-center overflow-hidden my-2 border-double">
+                                <!-- Liquid -->
+                                <div id="bowl-soup-color" class="absolute inset-2 rounded-full transition-colors duration-500 bg-amber-800"></div>
+                                
+                                <!-- Noodle texture -->
+                                <div id="bowl-noodle-layer" class="absolute inset-6 rounded-full opacity-50 flex items-center justify-center text-amber-200/50 text-xs font-mono select-none overflow-hidden leading-tight">
+                                    ~~~~~~~~~<br>~~~~~~~~~~~<br>~~~~~~~~~
+                                </div>
+
+                                <!-- Toppings Container -->
+                                <div id="bowl-toppings-layer" class="absolute inset-0 flex flex-wrap items-center justify-center p-6 gap-2 z-10"></div>
+                            </div>
+
+                            <h3 class="text-xl font-bold font-yuji text-amber-200 mt-2" id="builder-created-name">特製オリジナルラーメン</h3>
+                            <p class="text-xs text-amber-400 font-mono mt-0.5" id="builder-matched-style">親和スタイルの算出中...</p>
+                        </div>
+
+                        <!-- Flavor Stats -->
+                        <div class="bg-black/60 p-4 rounded-xl border border-amber-900/40 space-y-3">
+                            <h4 class="text-xs font-bold text-amber-300 uppercase tracking-wider"><i class="fa-solid fa-chart-bar mr-1"></i> 味のプロファイル指標</h4>
+                            
+                            <div class="space-y-2 text-xs">
+                                <div>
+                                    <div class="flex justify-between text-[11px] text-gray-300 mb-0.5">
+                                        <span>こってり感 (濃密さ)</span>
+                                        <span id="stat-kotteri-val" class="font-mono text-amber-400">Lv.3</span>
+                                    </div>
+                                    <div class="w-full bg-gray-800 h-2 rounded-full overflow-hidden">
+                                        <div id="stat-kotteri-bar" class="bg-amber-500 h-full w-3/5 transition-all duration-300"></div>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="flex justify-between text-[11px] text-gray-300 mb-0.5">
+                                        <span>塩気・キレ</span>
+                                        <span id="stat-kire-val" class="font-mono text-amber-400">Lv.3</span>
+                                    </div>
+                                    <div class="w-full bg-gray-800 h-2 rounded-full overflow-hidden">
+                                        <div id="stat-kire-bar" class="bg-red-500 h-full w-3/5 transition-all duration-300"></div>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="flex justify-between text-[11px] text-gray-300 mb-0.5">
+                                        <span>出汁の旨味深さ</span>
+                                        <span id="stat-umami-val" class="font-mono text-amber-400">Lv.4</span>
+                                    </div>
+                                    <div class="w-full bg-gray-800 h-2 rounded-full overflow-hidden">
+                                        <div id="stat-umami-bar" class="bg-yellow-400 h-full w-4/5 transition-all duration-300"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- SECTION 5: GLOSSARY & ETIQUETTE -->
+        <section id="section-glossary" class="space-y-6 hidden">
+            <div class="bg-ramen-card border border-amber-900/40 rounded-2xl p-6 shadow-xl">
+                <div class="mb-6 pb-4 border-b border-amber-900/40">
+                    <h2 class="text-2xl font-bold font-yuji text-amber-100 flex items-center gap-3">
+                        <i class="fa-solid fa-book-atlas text-amber-400"></i> ラーメン用語・食の作法マナー・歴史名店
+                    </h2>
+                    <p class="text-xs text-gray-400 mt-1">「天地返し」「スープ割」「加水率」など専門用語と、美味しく味わうためのスマートなマナー集</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Terminology -->
+                    <div class="space-y-4">
+                        <h3 class="text-lg font-bold text-amber-300 font-yuji border-b border-amber-800/40 pb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-spell-check"></i> 覚えておきたいプロ用語
+                        </h3>
+                        <div class="space-y-3" id="glossary-terms-list"></div>
+                    </div>
+
+                    <!-- Etiquette -->
+                    <div class="space-y-4">
+                        <h3 class="text-lg font-bold text-amber-300 font-yuji border-b border-amber-800/40 pb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-person-chalkboard"></i> ラーメン店のスマートなマナー
+                        </h3>
+                        <div class="space-y-3" id="glossary-etiquette-list"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- RAMEN DETAIL MODAL -->
+    <div id="ramen-modal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-ramen-card border border-amber-700/60 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative text-gray-100">
+            <button onclick="closeModal()" class="absolute top-4 right-4 w-9 h-9 bg-black/60 hover:bg-ramen-red text-amber-200 rounded-full flex items-center justify-center transition border border-amber-900 z-10">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <div id="modal-content"></div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-ramen-wood border-t border-amber-900/60 text-amber-200/60 text-xs py-6 mt-12 text-center">
+        <div class="max-w-7xl mx-auto px-4 space-y-2">
+            <p class="font-yuji text-sm text-amber-300">全国ラーメン学園 - JAPAN REGIONAL RAMEN ACADEMY</p>
+            <p>© 2026 日本全国ご当地ラーメン総合学習アプリ. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. EXPANDED DATABASE (31 Famous Genres)
+        // SVG Pin Coordinates are defined in viewBox coordinates (0 to 800 x, 0 to 600 y)
+        // ==========================================
+        const ramenData = [
+            // --- HOKKAIDO ---
+            {
+                id: 'sapporo-miso',
+                name: '札幌味噌ラーメン',
+                region: '北海道',
+                locationName: '北海道 札幌市',
+                soupType: 'みそ',
+                svgPos: { x: 580, y: 110 },
+                badgeColor: 'bg-amber-600',
+                dashi: '豚骨・鶏ガラ・野菜',
+                tare: '中華鍋で火当てした香ばしい芳醇味噌',
+                noodle: '中太黄色熟成ちぢれ麺 (多加水)',
+                toppings: ['炒めもやし・玉ねぎ', '豚チャーシュー', 'メンマ', 'ラード膜'],
+                famousShops: '味の三平、純連、すみれ',
+                kotteri: 5, saltiness: 4, umami: 5,
+                description: '中華鍋で高熱で野菜と味噌ダレを炒め、出汁を注ぎ入れて仕上げる極旨アツアツスープ。表面を覆う濃厚なラードの膜が蓋となり、極寒の冬でも最後まで熱々を保ちます。',
+                history: '昭和20年代後半、「味の三平」店主・大宮守人氏が「栄養豊富な味噌汁のように体に良いスープを」と開発。',
+                trivia: '地元札幌ではバターコーンは普段ほとんど入れず、炒め野菜の香ばしさを楽しむのが通の味わい方です。',
+                learned: false
+            },
+            {
+                id: 'asahikawa-shoyu',
+                name: '旭川醤油ラーメン',
+                region: '北海道',
+                locationName: '北海道 旭川市',
+                soupType: 'しょうゆ',
+                svgPos: { x: 610, y: 70 },
+                badgeColor: 'bg-amber-800',
+                dashi: '豚骨・鶏ガラ ＋ 煮干し・昆布（Wスープ）',
+                tare: '香ばしい濃口醤油',
+                noodle: '低加水 中細縮れ麺',
+                toppings: ['チャーシュー', 'メンマ', 'ねぎ', 'ラード'],
+                famousShops: '蜂屋、青葉、らーめん山頭火',
+                kotteri: 4, saltiness: 4, umami: 4,
+                description: '動物系と魚介系を合わせた元祖ダブルスープ。スープ表面に厚いラード油幕を浮かせ、低加水の縮れ麺がスープの旨味をギューッと吸い上げる工夫が詰まっています。',
+                history: '昭和22年（1947年）頃創業の老舗「蜂屋」や「青葉」がルーツ。',
+                trivia: '低加水麺（加水率約28%）は水分を吸いやすいため、食べ進めるほどに麺とスープの一体感が増します。',
+                learned: false
+            },
+            {
+                id: 'hakodate-shio',
+                name: '函館塩ラーメン',
+                region: '北海道',
+                locationName: '北海道 函館市',
+                soupType: '塩',
+                svgPos: { x: 540, y: 160 },
+                badgeColor: 'bg-cyan-500',
+                dashi: '豚骨・鶏ガラ・昆布・野菜',
+                tare: '澄み切った特製塩ダレ',
+                noodle: '中細ストレート麺',
+                toppings: ['チャーシュー', 'メンマ', '長ネギ', 'お麩', 'ナルト'],
+                famousShops: 'あじさい、星龍軒(伝説)',
+                kotteri: 2, saltiness: 3, umami: 4,
+                description: '丼の底まで見透かせる澄んだ透明なスープが特徴。余計な油分を取り除いたクリアな出汁は、豚骨と昆布の豊かなコクが引き立ちます。',
+                history: '明治17年（1884年）に函館の洋食店「養和軒」が提供した南京そばがルーツとされ、日本のラーメン最古級の歴史を誇ります。',
+                trivia: 'トッピングの「お麩（ふ）」が絶品スープをたっぷり含み、噛むとジュワッと旨味が溢れ出します。',
+                learned: false
+            },
+            {
+                id: 'kushiro-ramen',
+                name: '釧路ラーメン',
+                region: '北海道',
+                locationName: '北海道 釧路市',
+                soupType: 'しょうゆ',
+                svgPos: { x: 670, y: 100 },
+                badgeColor: 'bg-amber-900',
+                dashi: '鰹節・昆布・鶏ガラ',
+                tare: 'あっさり醤油',
+                noodle: '超極細ちぢれ高加水麺',
+                toppings: ['チャーシュー', 'メンマ', 'ネギ', '海苔'],
+                famousShops: 'まるひら、銀水',
+                kotteri: 1, saltiness: 3, umami: 4,
+                description: '北海道4大ラーメンの一つ。鰹出汁が香るあっさりとした和風醤油スープに、細さゆえに茹で上がりわずか数秒という超極細ちぢれ麺が絡みます。',
+                history: '港町・釧路の漁師たちが冷えた体を温めるため、注文後すぐに食べられるよう細麺が発達しました。',
+                trivia: '添加物を一切使わない繊細な麺のため伸びやすく、他地域への発送が難しいため「現地でしか味わえない幻の麺」と呼ばれます。',
+                learned: false
+            },
+            {
+                id: 'muroran-curry',
+                name: '室蘭カレーラーメン',
+                region: '北海道',
+                locationName: '北海道 室蘭市',
+                soupType: '旨辛・個性派',
+                svgPos: { x: 570, y: 140 },
+                badgeColor: 'bg-yellow-600',
+                dashi: '豚骨ベース ＋ 特製スパイスカレー',
+                tare: 'カレールー・味噌',
+                noodle: '黄色太ちぢれ麺',
+                toppings: ['チャーシュー', 'ワカメ', 'もやし'],
+                famousShops: '味の大王',
+                kotteri: 4, saltiness: 4, umami: 4,
+                description: '濃厚な豚骨スープに数十種類のスパイスを合わせたスパイシーでコク深いトロみのあるカレースープ。ラーメンとカレーが見事に融合した室蘭の名物。',
+                history: '1965年「味の大王」創業者が「カレーとラーメンを両立させたい」と考案。',
+                trivia: 'シャキシャキの「ワカメ」がトッピングされているのが室蘭流で、濃厚カレーと絶妙に合います。',
+                learned: false
+            },
+
+            // --- TOHOKU ---
+            {
+                id: 'tsugaru-niboshi',
+                name: '津軽煮干しラーメン',
+                region: '東北',
+                locationName: '青森県 津軽地方',
+                soupType: '煮干し・魚介',
+                svgPos: { x: 540, y: 200 },
+                badgeColor: 'bg-stone-500',
+                dashi: '大量の煮干し・昆布・豚骨',
+                tare: '醤油',
+                noodle: '中太ちぢれ麺 または 極太ストレート',
+                toppings: ['チャーシュー', 'メンマ', 'ネギ'],
+                famousShops: '長尾中華そば、たかはし中華そば店',
+                kotteri: 3, saltiness: 4, umami: 5,
+                description: '頭やはらわたまで煮出したニボシの強烈なインパクト！「王道あっさり」と、煮干しをセメント色になるまで砕いてブレンドした「ドロ煮干し」の2系譜があります。',
+                history: '青森の伝統的な蕎麦の煮干し出汁文化がラーメンに溶け込んで誕生。',
+                trivia: '超濃厚系は「デス煮干し」「セメント系」とも呼ばれ、煮干しマニアの聖地となっています。',
+                learned: false
+            },
+            {
+                id: 'hachinohe-ramen',
+                name: '八戸ラーメン',
+                region: '東北',
+                locationName: '青森県 八戸市',
+                soupType: 'しょうゆ',
+                svgPos: { x: 570, y: 210 },
+                badgeColor: 'bg-amber-800',
+                dashi: '煮干し・地鶏ガラ・地場野菜',
+                tare: 'すっきり醤油',
+                noodle: '細ちぢれ手揉み麺',
+                toppings: ['チャーシュー', 'メンマ', 'ネギ', 'ナルト'],
+                famousShops: '名曲堂、金入',
+                kotteri: 1, saltiness: 3, umami: 4,
+                description: '南部地鶏と八戸港で獲れた煮干しを煮込んだ澄んだスープ。昔懐かしいレトロで優しい味わいが特徴。',
+                history: '大正時代に東京から屋台を誘致したのが始まりで、東北有数の歴史を持ちます。',
+                trivia: '南部せんべいをスープに浸して食べる「八戸ラーメンせんべい」アレンジも地元ならでは。',
+                learned: false
+            },
+            {
+                id: 'sakata-ramen',
+                name: '酒田ラーメン',
+                region: '東北',
+                locationName: '山形県 酒田市',
+                soupType: 'しょうゆ',
+                svgPos: { x: 520, y: 250 },
+                badgeColor: 'bg-amber-800',
+                dashi: 'トビウオ（アゴ）・昆布・煮干し・豚骨',
+                tare: '醤油',
+                noodle: '自家製極薄ワンタン ＋ 手揉みちぢれ麺',
+                toppings: ['極薄とろけるワンタン', 'チャーシュー', 'メンマ'],
+                famousShops: '満月、新月',
+                kotteri: 2, saltiness: 3, umami: 5,
+                description: '自家製麺率80%超えを誇るラーメン王国山形の港町。トビウオ（焼きアゴ）の上品な和風出汁と、向こう側が透けるほど薄い極旨ワンタンが絶品。',
+                history: '大正時代の中華屋台から発展し、自家製麺文化が定着。',
+                trivia: '酒田のワンタンは口の中で噛まずに「呑める」ほど滑らかな超極薄皮で知られます。',
+                learned: false
+            },
+            {
+                id: 'akahayu-karamiso',
+                name: '赤湯辛味噌ラーメン',
+                region: '東北',
+                locationName: '山形県 南陽市赤湯',
+                soupType: '旨辛・個性派',
+                svgPos: { x: 530, y: 280 },
+                badgeColor: 'bg-red-600',
+                dashi: '豚骨・鶏ガラ・煮干し',
+                tare: '味噌 ＋ 特製赤辛味噌玉',
+                noodle: '太ちぢれ手揉み麺',
+                toppings: ['辛味噌玉', '青のり', 'チャーシュー', 'メンマ'],
+                famousShops: '龍上海',
+                kotteri: 4, saltiness: 4, umami: 5,
+                description: 'スープの中央に赤唐辛子・ニンニク・コショウを練り込んだ「赤辛味噌玉」が鎮座。食べ進めるうちに辛味噌を少しずつ溶かして味変を楽しむインパクト抜群の一杯。',
+                history: '昭和35年（1960年）「龍上海」店主がスープに自宅の味噌汁とニンニク唐辛子を入れた賄いから誕生。',
+                trivia: '表面に振りかけられた「青のり」の磯の香りが、辛味噌のニンニク風味と奇跡的にマッチします。',
+                learned: false
+            },
+            {
+                id: 'kitakata-ramen',
+                name: '喜多方ラーメン',
+                region: '東北',
+                locationName: '福島県 喜多方市',
+                soupType: 'しょうゆ',
+                svgPos: { x: 535, y: 305 },
+                badgeColor: 'bg-amber-800',
+                dashi: '豚骨ベース ＋ 煮干し',
+                tare: '澄んだ醤油',
+                noodle: '平打ち熟成多加水ちぢれ麺',
+                toppings: ['敷き詰めチャーシュー', 'メンマ', 'ナルト', 'ネギ'],
+                famousShops: '坂内食堂、源来軒、まこと食堂',
+                kotteri: 3, saltiness: 3, umami: 4,
+                description: '日本三大ラーメンの一つ。名峰飯豊山の伏流水で打つ「多加水平打ちぢれ麺」のツルツルモチモチ感が絶品。早朝からラーメンを食べる「朝ラー」文化の街。',
+                history: '昭和初期、大正末期に中国から渡った藩欽星氏の屋台「源来軒」がルーツ。',
+                trivia: '喜多方では朝7時頃からお店が開いており、夜勤明けや農作業前の人々が朝食にラーメンを食します。',
+                learned: false
+            },
+            {
+                id: 'shirakawa-ramen',
+                name: '白河ラーメン',
+                region: '東北',
+                locationName: '福島県 白河市',
+                soupType: 'しょうゆ',
+                svgPos: { x: 545, y: 320 },
+                badgeColor: 'bg-amber-800',
+                dashi: '丸鶏・鶏ガラ・豚骨',
+                tare: 'キレのある濃口醤油',
+                noodle: '木棒で打つ手打ち手揉みちぢれ麺',
+                toppings: ['炭火薫製チャーシュー', 'メンマ', 'ほうれん草', 'ナルト'],
+                famousShops: 'とら食堂',
+                kotteri: 2, saltiness: 3, umami: 4,
+                description: '竹の棒を使って打ち上げる伝統の「手打ち手揉み麺」。炭火で燻製されてフチがほんのり赤いチャーシューから香ばしい燻製香がコクとなってスープに染み出します。',
+                history: '「とら食堂」の創業者・竹井和実氏が確立した手打ち手法が全国的なブランドへ成長。',
+                trivia: 'チャーシューを炭火燻製するため、スープを飲むたびに上品でスモーキーな香りが楽しめます。',
+                learned: false
+            },
+
+            // --- KANTO ---
+            {
+                id: 'sano-ramen',
+                name: '佐野ラーメン',
+                region: '関東',
+                locationName: '栃木県 佐野市',
+                soupType: 'しょうゆ',
+                svgPos: { x: 535, y: 350 },
+                badgeColor: 'bg-amber-800',
+                dashi: '鶏ガラ・豚骨・野菜',
+                tare: '透明感ある醤油',
+                noodle: '青竹打ち多加水平打ち麺',
+                toppings: ['とろけるチャーシュー', 'メンマ', '刻みネギ'],
+                famousShops: '日向屋、万里、森田屋総本店',
+                kotteri: 2, saltiness: 3, umami: 4,
+                description: '太い青竹に体重をかけて麺生地を伸ばす「青竹打ち」技法。気泡を多く含んだしなやかでコシのあるピロピロとした独特の麺の食感が病みつきになります。',
+                history: '大正時代に中国人コックが伝授した青竹打ち技法が地元に定着。',
+                trivia: '竹の中に空気穴がある青竹で踏むため、麺の中に気泡が入り、スープが非常によく絡みます。',
+                learned: false
+            },
+            {
+                id: 'tokyo-shoyu',
+                name: '東京醤油ラーメン',
+                region: '関東',
+                locationName: '東京都',
+                soupType: 'しょうゆ',
+                svgPos: { x: 515, y: 380 },
+                badgeColor: 'bg-amber-800',
+                dashi: '鶏ガラ・鰹節・煮干し・野菜',
+                tare: '濃口醤油ダレ',
+                noodle: '中細ちぢれ麺',
+                toppings: ['チャーシュー', 'メンマ', 'ナルト', '海苔', '刻みネギ'],
+                famousShops: '春木屋(荻窪)、来々軒(歴史)',
+                kotteri: 2, saltiness: 3, umami: 4,
+                description: '日本の醤油ラーメンの原点。鶏ガラと魚介のあっさりスープに、渦巻きナルトと一枚の海苔がのったノスタルジックで飽きのこない王道の味わい。',
+                history: '明治43年（1910年）浅草「来々軒」が日本初の本格ラーメン店として創業。',
+                trivia: 'ラーメンの上に「ナルト」と「海苔」をのせる定番スタイルは、この東京醤油ラーメンから全国に広まりました。',
+                learned: false
+            },
+            {
+                id: 'yokohama-iekei',
+                name: '横浜家系ラーメン',
+                region: '関東',
+                locationName: '神奈川県 横浜市',
+                soupType: 'とんこつ',
+                svgPos: { x: 505, y: 405 },
+                badgeColor: 'bg-orange-700',
+                dashi: '濃厚豚骨・鶏ガラ',
+                tare: 'キレのある醤油ダレ ＋ 鶏油(チーユ)',
+                noodle: '酒井製麺の短めもちもち極太ストレート麺',
+                toppings: ['大判海苔3枚', 'ほうれん草', '薫製チャーシュー'],
+                famousShops: '吉村家(元祖)、杉田家、本牧家',
+                kotteri: 5, saltiness: 5, umami: 5,
+                description: '強烈な豚骨醤油に黄色い鶏油（チーユ）をたっぷり浮かべたパンチある味。「麺のかたさ・味の濃さ・油の量」をお好みでカスタムし、白ご飯と一緒に食べるのがお約束！',
+                history: '1974年、吉村実氏が横浜市新杉田に創業した「吉村家」が総本山。',
+                trivia: 'スープを吸わせた海苔でご飯を巻いて食べる「スープ海苔巻きご飯」は中毒性抜群の食べ方です。',
+                learned: false
+            },
+            {
+                id: 'katsuura-tantan',
+                name: '勝浦タンタンメン',
+                region: '関東',
+                locationName: '千葉県 勝浦市',
+                soupType: '旨辛・個性派',
+                svgPos: { x: 560, y: 410 },
+                badgeColor: 'bg-red-600',
+                dashi: '醤油ベース ＋ 大量の自家製ラー油',
+                tare: '醤油',
+                noodle: '中細ストレート麺',
+                toppings: ['ゴロゴロ炒め玉ねぎ', '豚ひき肉', '白髪ネギ'],
+                famousShops: '江ざわ(元祖)、はらだ',
+                kotteri: 4, saltiness: 4, umami: 4,
+                description: '芝麻醤（ゴマ）を使わず、醤油スープに真っ赤なラー油を一面に張り巡らせた激辛ラーメン。大量のみじん切り玉ねぎの甘みが辛さの中に広がります。',
+                history: '海で冷えた海士（あま）や漁師たちが体を温めるために「江ざわ」創業者が考案。',
+                trivia: 'ゴマペーストを使わないのが最大の特徴で、スープ表面のラー油でむせないようにすするのがコツです。',
+                learned: false
+            },
+            {
+                id: 'ramen-jiro',
+                name: '二郎インスパイア系',
+                region: '関東',
+                locationName: '東京都 港区三田',
+                soupType: 'とんこつ',
+                svgPos: { x: 520, y: 395 },
+                badgeColor: 'bg-yellow-600',
+                dashi: '大量の豚骨・豚肉・背脂・旨味調味料',
+                tare: '強力なカネシ醤油',
+                noodle: 'ワシワシ極太オーション麺',
+                toppings: ['山盛りヤサイ(もやしキャベツ)', 'ニンニク', 'アブラ', '豚デカ肉'],
+                famousShops: 'ラーメン二郎三田本店、千里眼',
+                kotteri: 5, saltiness: 5, umami: 5,
+                description: '圧倒的ボリュームとワシワシとした噛みごたえの極太麺。「ヤサイマシマシニンニクアブラ」というトッピング呪文で自分好みの盛りに仕上げるド迫力の一杯。',
+                history: '1968年創業「ラーメン二郎」が発祥。「ラーメンではなく二郎という食べ物である」とも評される。',
+                trivia: '麺と野菜の位置を上下ひっくり返し、麺がスープを吸って伸びるのを防ぐ「天地返し」という技法があります。',
+                learned: false
+            },
+
+            // --- CHUBU ---
+            {
+                id: 'tsubame-sanjo',
+                name: '燕三条背脂ラーメン',
+                region: '中部',
+                locationName: '新潟県 燕市・三条市',
+                soupType: '煮干し・魚介',
+                svgPos: { x: 480, y: 300 },
+                badgeColor: 'bg-zinc-600',
+                dashi: '煮干し・豚骨',
+                tare: '濃口醤油',
+                noodle: '極太うどん状ストレート麺',
+                toppings: ['雪のような極上背脂', '生の刻み玉ねぎ', 'チャーシュー'],
+                famousShops: '杭州飯店(元祖)、まつや',
+                kotteri: 5, saltiness: 5, umami: 4,
+                description: '洋食器職人街への出前で冷めないよう、スープ表面にびっしりと雪のように背脂を浮かべたインパクト抜群のラーメン。極太麺と玉ねぎがベストマッチ。',
+                history: '「杭州飯店」徐昌星氏が出前での冷却防止と職人の塩分補給のために考案。',
+                trivia: '長ねぎではなく「生の刻み玉ねぎ」が入っており、背脂のこってり感をシャキッとリセットしてくれます。',
+                learned: false
+            },
+            {
+                id: 'toyama-black',
+                name: '富山ブラック',
+                region: '中部',
+                locationName: '富山県 富山市',
+                soupType: 'しょうゆ',
+                svgPos: { x: 440, y: 320 },
+                badgeColor: 'bg-black',
+                dashi: '鶏ガラ・豚骨',
+                tare: '超濃厚超熟成黒醤油',
+                noodle: '太ストレート麺',
+                toppings: ['大量の粗挽き黒コショウ', 'メンマ', '青ネギ', 'チャーシュー'],
+                famousShops: '西町大喜(元祖)、麺家いろは',
+                kotteri: 3, saltiness: 5, umami: 4,
+                description: 'スープが真っ黒！ドカンと効いた塩分と粗挽き黒コショウの刺激的なパンチ。元々は肉体労働者のため「ご飯のおかず」として作られた超濃厚塩辛醤油ラーメン。',
+                history: '昭和22年（1947年）ドカ弁（ドカッと入ったドカ弁ご飯）を持参する労働者のため「西町大喜」が創案。',
+                trivia: 'そのまま飲むと塩分が強いため、ご飯と一緒に頼んで「おかず」として食べるのが正統派です。',
+                learned: false
+            },
+            {
+                id: 'takayama-ramen',
+                name: '高山ラーメン（飛騨ラーメン）',
+                region: '中部',
+                locationName: '岐阜県 高山市',
+                soupType: 'しょうゆ',
+                svgPos: { x: 430, y: 350 },
+                badgeColor: 'bg-amber-800',
+                dashi: '鶏ガラ・鰹節・野菜',
+                tare: '寸胴で出汁と一緒に煮込む独特のタレ',
+                noodle: '細極ちぢれ麺',
+                toppings: ['細切りチャーシュー', 'メンマ', '飛騨ネギ'],
+                famousShops: '角久、桔梗屋、麺屋しらかわ',
+                kotteri: 1, saltiness: 3, umami: 4,
+                description: 'タレと出汁を丼で合わさず、最初から寸胴鍋で一緒に煮込む珍しい製法！細ちぢれ麺にスープがしっかり染み込み、素朴で深いコクを生みます。',
+                history: '昭和13年創業の「角久」がルーツ。映画『君の名は。』に登場したことでも脚光を浴びました。',
+                trivia: '出汁とタレを一緒に煮込むため、お店に行く時間帯によってスープの煮詰まり具合と濃さが変化します。',
+                learned: false
+            },
+            {
+                id: 'nagoya-taiwan',
+                name: '名古屋台湾ラーメン',
+                region: '中部',
+                locationName: '愛知県 名古屋市',
+                soupType: '旨辛・個性派',
+                svgPos: { x: 435, y: 390 },
+                badgeColor: 'bg-red-600',
+                dashi: '鶏ガラ・豚骨',
+                tare: '醤油',
+                noodle: '中細ストレート麺',
+                toppings: ['台湾ミンチ(唐辛子ニンニク炒め肉)', 'ニラ', 'もやし'],
+                famousShops: '味仙(元祖)',
+                kotteri: 3, saltiness: 4, umami: 4,
+                description: 'たっぷりの唐辛子とニンニクで炒めた豚ミンチ（台湾ミンチ）がのった辛党必食のなごやめし！汗が吹き出る辛さとニンニクのコクが癖になります。',
+                history: '1970年代、中国料理「味仙」の台湾出身店主・郭明優氏が故郷の担仔麺を賄いで激辛アレンジしたのが発祥。',
+                trivia: '「台湾ラーメン」という名前ですが、台湾には存在しない完全に名古屋生まれのご当地フードです。',
+                learned: false
+            },
+
+            // --- KANSAI ---
+            {
+                id: 'kyoto-seabura',
+                name: '京都背脂醤油ラーメン',
+                region: '関西',
+                locationName: '京都府 京都市',
+                soupType: 'しょうゆ',
+                svgPos: { x: 360, y: 360 },
+                badgeColor: 'bg-amber-800',
+                dashi: '鶏ガラ・豚骨',
+                tare: 'キレのある濃口醤油 ＋ 一味唐辛子',
+                noodle: '中細ストレート麺',
+                toppings: ['たっぷり背脂', '山盛り九条ネギ', '薄切りチャーシュー'],
+                famousShops: '新福菜館、第一旭、ますたに',
+                kotteri: 4, saltiness: 4, umami: 4,
+                description: 'あっさり薄味のイメージがある京都ですが、ラーメンは超濃厚！一味唐辛子のピリッとした辛味と粒状背脂の甘みが絶妙な三位一体を成します。',
+                history: '昭和13年（1938年）屋台から始まった「新福菜館」や「ますたに」が京都ラーメン文化を確立。',
+                trivia: 'シャキシャキの特産「九条ネギ」が山盛りで提供され、濃密なスープをサッパリ引き締めます。',
+                learned: false
+            },
+            {
+                id: 'wakayama-ramen',
+                name: '和歌山ラーメン（中華そば）',
+                region: '関西',
+                locationName: '和歌山県 和歌山市',
+                soupType: 'とんこつ',
+                svgPos: { x: 340, y: 420 },
+                badgeColor: 'bg-amber-900',
+                dashi: 'じっくり炊き出したまろやか豚骨',
+                tare: '湯浅の濃口醤油',
+                noodle: '細ストレート麺',
+                toppings: ['チャーシュー', 'メンマ', '千代巻(かまぼこ)', '早すし(卓上)'],
+                famousShops: '井出商店、丸高中華そば',
+                kotteri: 4, saltiness: 4, umami: 4,
+                description: '地元では「中華そば」と呼ばれる。コクのある豚骨醤油スープ。「車庫前系（澄んだ醤油）」と「井出系（濃厚豚骨醤油）」があり、卓上の鯖寿司（早すし）と共に食すのがお決まり。',
+                history: '戦前の路面電車沿いの屋台から発達。1990年代にテレビで全国グランプリを獲得し大ブレイク。',
+                trivia: '卓上に置かれた「早すし（サバの押し寿司）」は自己申告制で食前に食べ、会計時に個数を伝えます。',
+                learned: false
+            },
+            {
+                id: 'tenri-stamina',
+                name: '天理スタミナラーメン',
+                region: '関西',
+                locationName: '奈良県 天理市',
+                soupType: '旨辛・個性派',
+                svgPos: { x: 365, y: 390 },
+                badgeColor: 'bg-red-600',
+                dashi: '豚骨・鶏ガラ ＋ 豆板醤・ニンニク',
+                tare: '醤油',
+                noodle: '細ストレート麺',
+                toppings: ['炒め白菜', '豚肉', 'ニラ', 'ニンニク', '豆板醤'],
+                famousShops: '彩華ラーメン(元祖)、天理スタミナラーメン',
+                kotteri: 3, saltiness: 4, umami: 4,
+                description: '炒めた白菜の旨みと甘みに、豆板醤とニンニクの刺激的なスパイスが合体！一口食べればパワーが満ちあふれる奈良のスタミナソウルフード。',
+                history: '「彩華ラーメン」が天理教の行事に集まる人々へ振る舞った屋台からスタート。',
+                trivia: '白菜がこれでもかとたっぷり入っているため、野菜の旨味がスープに溶け込んで甘辛いコクを生みます。',
+                learned: false
+            },
+
+            // --- CHUGOKU / SHIKOKU ---
+            {
+                id: 'tottori-gyukotsu',
+                name: '鳥取牛骨ラーメン',
+                region: '中国・四国',
+                locationName: '鳥取県 中西部',
+                soupType: 'しょうゆ',
+                svgPos: { x: 280, y: 330 },
+                badgeColor: 'bg-amber-800',
+                dashi: 'じっくり煮込んだ牛骨出汁',
+                tare: '淡口醤油・塩',
+                noodle: '中細ちぢれ麺',
+                toppings: ['チャーシュー', 'メンマ', 'モヤシ', '黒コショウ'],
+                famousShops: 'すみれ食堂、香味徳',
+                kotteri: 2, saltiness: 3, umami: 5,
+                description: '全国でも非常に珍しい「牛骨（ぎゅうこつ）」から出汁をとる甘く 香ばしいスープ。牛脂独特の甘い香りと上品で香ばしい後味が特徴。',
+                history: '昭和20年代、地元の畜産業の盛んさ背景に牛骨スープが開発され半世紀以上親しまれる。',
+                trivia: '豚骨とは全く異なる「牛丼やステーキを思わせる香ばしい牛脂の甘み香」がスープから漂います。',
+                learned: false
+            },
+            {
+                id: 'onomichi-ramen',
+                name: '尾道ラーメン',
+                region: '中国・四国',
+                locationName: '広島県 尾道市',
+                soupType: 'しょうゆ',
+                svgPos: { x: 260, y: 370 },
+                badgeColor: 'bg-amber-800',
+                dashi: '瀬戸内産の小魚(小鯛・煮干し) ＋ 鶏ガラ',
+                tare: '醤油',
+                noodle: '平打ち中細ストレート麺',
+                toppings: ['大粒の豚背脂ミンチ', 'チャーシュー', 'メンマ', 'ネギ'],
+                famousShops: '朱華園(歴史)、壱番館、つたふじ',
+                kotteri: 3, saltiness: 3, umami: 4,
+                description: '瀬戸内産の小魚出汁と鶏ガラをあわせたあっさり醤油スープに、ミンチ状の香ばしい大粒豚背脂がプカプカ浮かぶ尾道の絶景を思わせる一杯。',
+                history: '昭和3年（1928年）中国人張和一氏の屋台「朱華園」が発祥。',
+                trivia: '浮いている背脂は網で揚げたミンチ脂で、噛むとジュワッと香ばしい甘みが弾けます。',
+                learned: false
+            },
+            {
+                id: 'kasaoka-ramen',
+                name: '笠岡ラーメン',
+                region: '中国・四国',
+                locationName: '岡山県 笠岡市',
+                soupType: 'しょうゆ',
+                svgPos: { x: 280, y: 370 },
+                badgeColor: 'bg-amber-800',
+                dashi: '100% 鶏ガラ・かしわ肉',
+                tare: 'かしわ肉を煮込んだ醤油ダレ',
+                noodle: '中細ストレート麺',
+                toppings: ['かしわチャーシュー(老鶏肉)', '斜め切り長ネギ', 'メンマ'],
+                famousShops: '坂本(最古)、一hem',
+                kotteri: 1, saltiness: 4, umami: 4,
+                description: '豚肉を一切使わない純鶏ラーメン！コリコリとした噛みごたえのある親鶏（かしわ）の煮鶏チャーシューと鶏の旨味凝縮スープが絶品。',
+                history: '養鶏が盛んだった笠岡で大正・昭和初期に「坂本」などが開発。',
+                trivia: 'チャーシューは豚ではなく親鶏（かしわ）肉で、噛めば噛むほど濃厚な鶏の旨味が染み出します。',
+                learned: false
+            },
+            {
+                id: 'tokushima-ramen',
+                name: '徳島ラーメン',
+                region: '中国・四国',
+                locationName: '徳島県 徳島市',
+                soupType: 'とんこつ',
+                svgPos: { x: 290, y: 410 },
+                badgeColor: 'bg-amber-950',
+                dashi: '濃厚豚骨',
+                tare: 'たまり醤油・濃口醤油',
+                noodle: '短めの中細ストレート麺',
+                toppings: ['甘辛く煮た豚バラ肉', '生卵', 'もやし', 'ネギ'],
+                famousShops: 'いのたに、支那そば王王軒',
+                kotteri: 5, saltiness: 5, umami: 5,
+                description: 'すき焼きのように甘辛く煮込んだ豚バラ肉と生卵をトッピング！超濃厚な豚骨醤油（茶系）は、白ご飯のおかずとして食べるのが徳島常識。',
+                history: '徳島にあったハム工場から大量に出る豚骨を活用して発展。',
+                trivia: '味が非常に濃厚なため、地元では「ラーメンはご飯のおかず」としてライスと一緒に注文します。',
+                learned: false
+            },
+
+            // --- KYUSHU / OKINAWA ---
+            {
+                id: 'kurume-tonkotsu',
+                name: '久留米豚骨ラーメン',
+                region: '九州・沖縄',
+                locationName: '福岡県 久留米市',
+                soupType: 'とんこつ',
+                svgPos: { x: 165, y: 410 },
+                badgeColor: 'bg-orange-300',
+                dashi: '継ぎ足し煮込み「呼び戻し」白濁豚骨',
+                tare: '塩・薄口醤油',
+                noodle: '中細ストレート麺',
+                toppings: ['チャーシュー', 'カリカリ(揚げ背脂)', '海苔', 'ネギ'],
+                famousShops: '南京千両(発祥)、大砲ラーメン',
+                kotteri: 5, saltiness: 4, umami: 5,
+                description: '九州豚骨ラーメンの聖地＆発祥の地！スープを空にせず半世紀以上継ぎ足し続ける「呼び戻し技法」によるド直球の骨太で濃厚な豚骨スープ。',
+                history: '昭和12年（1937年）「南京千両」が創業。昭和22年「三九」の店主が強火で煮込みすぎた事故から白濁スープが偶然誕生。',
+                trivia: '久留米では自家製揚げ背脂「カリカリ」がトッピングされ、香ばしいアクセントになっています。',
+                learned: false
+            },
+            {
+                id: 'hakata-tonkotsu',
+                name: '博多豚骨ラーメン',
+                region: '九州・沖縄',
+                locationName: '福岡県 福岡市',
+                soupType: 'とんこつ',
+                svgPos: { x: 175, y: 390 },
+                badgeColor: 'bg-orange-200',
+                dashi: '強火で炊き出したクリーミー白湯豚骨',
+                tare: '薄口醤油・塩',
+                noodle: '極細ストレート低加水麺',
+                toppings: ['チャーシュー', '小ネギ', 'キクラゲ', '紅生姜', '辛子高菜'],
+                famousShops: '一風堂、一蘭、赤のれん',
+                kotteri: 4, saltiness: 4, umami: 5,
+                description: '白濁クリーミーな豚骨スープとバリカタ等の硬さを選べる極細麺。「替玉（麺のおかわり）」と卓上の辛子高菜・紅生姜でカスタマイズして楽しむ世界的人気麺。',
+                history: '昭和16年（1941年）の屋台「三馬路」がルーツ。',
+                trivia: '長浜魚市場の競り人たちへ待ち時間なく素早く茹でて提供するため極細麺が採用されました。',
+                learned: false
+            },
+            {
+                id: 'kumamoto-ramen',
+                name: '熊本ラーメン',
+                region: '九州・沖縄',
+                locationName: '熊本県 熊本市',
+                soupType: 'とんこつ',
+                svgPos: { x: 160, y: 450 },
+                badgeColor: 'bg-zinc-800',
+                dashi: '豚骨 ＋ 鶏ガラ',
+                tare: '塩・醤油',
+                noodle: '中太ストレート麺',
+                toppings: ['マー油(焦がしニンニク油)', 'フライドニンニク', 'キクラゲ'],
+                famousShops: '桂花ラーメン、味千ラーメン、黒亭',
+                kotteri: 4, saltiness: 4, umami: 5,
+                description: '豚骨に鶏ガラを加えたマイルドスープに、香ばしい「マー油（焦がしニンニク油）」を浮かせたスモーキーでパンチの効いたコクうまラーメン。',
+                history: '久留米から伝播した豚骨に「桂花」などがマー油を加えて独自進化。',
+                trivia: '黒い「マー油」は、ごま油でニンニクを段階的に揚げて焦がして作る秘伝の香味油です。',
+                learned: false
+            },
+            {
+                id: 'kagoshima-ramen',
+                name: '鹿児島ラーメン',
+                region: '九州・沖縄',
+                locationName: '鹿児島県 鹿児島市',
+                soupType: 'とんこつ',
+                svgPos: { x: 150, y: 500 },
+                badgeColor: 'bg-zinc-700',
+                dashi: '豚骨・鶏ガラ・野菜・昆布・干し椎茸',
+                tare: '優しい醤油',
+                noodle: 'かんすい少なめの太ストレート麺',
+                toppings: ['キャベツ', '焼き豚', 'もやし', '大根の漬物(サービス)'],
+                famousShops: 'のぼる屋(歴史)、こむらさき、ざぼんラーメン',
+                kotteri: 2, saltiness: 3, umami: 4,
+                description: '九州豚骨で唯一久留米の影響を受けずに独自発展！豚骨に野菜や昆布を合わせた濁りの少ないマイルドなスープ。着席すると「大根の漬物」が出てくるおもてなし。',
+                history: '昭和22年（1947年）創業の「のぼる屋」や「こむらさき」が半世紀以上の歴史を築く。',
+                trivia: '鹿児島ではどのラーメン店に入っても、注文前に「冷茶と大根のお漬物（たくあん）」が無料で提供されます。',
+                learned: false
+            },
+            {
+                id: 'okinawa-soba',
+                name: '沖縄そば（ソーキそば）',
+                region: '九州・沖縄',
+                locationName: '沖縄県 全域',
+                soupType: '塩',
+                svgPos: { x: 95, y: 550 },
+                badgeColor: 'bg-emerald-600',
+                dashi: '豚骨 ＋ 鰹節（和風出汁）',
+                tare: '塩・薄口醤油',
+                noodle: 'かんすい・木灰汁で打つ太め手もみ麺',
+                toppings: ['ソーキ(豚スペアリブ)', 'かまぼこ', '紅生姜', 'コーレーグース'],
+                famousShops: 'きしもと食堂、首里そば',
+                kotteri: 2, saltiness: 3, umami: 5,
+                description: '100%小麦粉で打つ琉球独自の麺文化！豚骨のコクと鰹節のあっさり和風出汁に、甘辛く煮込んだソーキ（豚あばら肉）と島とうがらしの泡盛漬け「コーレーグース」を垂らして食します。',
+                history: '明治時代に琉球宮廷料理の流れを汲んで一般に広がった沖縄のソウルフード。',
+                trivia: '卓上にある「コーレーグース（島唐辛子を泡盛に漬けた調味料）」を数滴垂らすと劇的に辛味とコクが増します。',
+                learned: false
+            }
+        ];
+
+        // ==========================================
+        // 2. QUIZ DATABASE (10 Interactive Questions)
+        // ==========================================
+        const quizQuestions = [
+            {
+                category: "発祥の歴史",
+                question: "札幌味噌ラーメンの代名詞でもある「スープが最後まで熱々で冷めない」最大の技術的理由は？",
+                options: ["器を100度のオーブンで加熱しているから", "スープ表面を厚いラードの油膜が覆っているから", "葛粉でドロッと餡掛けにしているから", "二重構造の特殊なチタン丼を使っているから"],
+                correct: 1,
+                explanation: "札幌味噌ラーメンは中華鍋で炒めた味噌と野菜にスープを合わせ、仕上げに上質なラード油膜を浮かべます。このラードの膜が蓋となり、極寒の北海道でも熱を閉じ込めます。"
+            },
+            {
+                category: "発祥の歴史",
+                question: "九州豚骨ラーメンの象徴「白濁したスープ」が初めて誕生した意外なきっかけは？",
+                options: ["中国の宮廷料理人から秘密のレシピを教わった", "スープの寸胴をうっかり強火で沸騰させすぎてしまった", "牛乳と練乳を隠し味に入れてみた", "豚骨を細かく粉末状に砕いた"],
+                correct: 1,
+                explanation: "昭和22年、久留米「三九」の店主が仕込み中に外出してしまい、うっかり強火でスープを沸騰させすぎて白濁してしまった偶然の事故からクリーミーな豚骨スープが生まれました。"
+            },
+            {
+                category: "システム・文化",
+                question: "麺だけを追加注文する「替玉（かえだま）」制度が日本で最初に生まれたご当地ラーメンは？",
+                options: ["横浜家系ラーメン", "長浜ラーメン（福岡）", "喜多方ラーメン", "尾道ラーメン"],
+                correct: 1,
+                explanation: "福岡市「長浜ラーメン（元祖長浜屋など）」で、魚市場の競り人たちに安く素早くお腹いっぱいになってもらうために考案されたのが「替玉」のルーツです。"
+            },
+            {
+                category: "トッピング・特徴",
+                question: "熊本ラーメンの香ばしい風味と黒いスープの決め手となっている香味油の名前は？",
+                options: ["チーユ（鶏油）", "マー油（焦がしニンニク油）", "ラー油", "ネギ背脂油"],
+                correct: 1,
+                explanation: "「マー油」はニンニクをごま油でじっくり段階的に揚げて焦がして作る黒い香味油です。熊本ラーメンの奥深いコクと香りの要となっています。"
+            },
+            {
+                category: "ご当地カルチャー",
+                question: "福島県「喜多方ラーメン」の街に根付いている、早朝からラーメンを食べる珍しい習慣を何と呼ぶ？",
+                options: ["モーニング麺", "朝ラー", "早起き中華", "喜多方モーニング"],
+                correct: 1,
+                explanation: "喜多方市では夜勤明けの労働者や農作業後の人々、観光客向けに朝7時頃から営業する「朝ラー（朝ラーメン）」文化が深く根付いています。"
+            },
+            {
+                category: "麺のこだわり",
+                question: "栃木県「佐野ラーメン」の特徴である、太い竹を使って体重をかけながら生地を伸ばす伝統技法は？",
+                options: ["青竹打ち（あおたけうち）", "一本打ち", "手揉みちぢれ", "一本押し"],
+                correct: 0,
+                explanation: "佐野ラーメンでは太い青竹に体重をかけて麺を打ち延ばす「青竹打ち」が行われます。気泡が含まれたピロピロとした独特の食感が生まれます。"
+            },
+            {
+                category: "おもてなし・マナー",
+                question: "鹿児島県のラーメン店に入店した際、注文する前にお茶と一緒に無料で提供される名物サービスは？",
+                options: ["大根のお漬物（たくあん）", "温泉たまご", "黒豚シューマイ", "キャベツ千切り"],
+                correct: 0,
+                explanation: "鹿児島県内のラーメン店では、着席するとお茶と共に「大根のお漬物（たくあん）」が提供されるのが伝統的なおもてなしの文化です。"
+            },
+            {
+                category: "スープの技術",
+                question: "旭川ラーメンなどに代表される、肉系出汁（豚骨等）と魚介系出汁（煮干し・節系）を別々に取り合わせる技法は？",
+                options: ["W（ダブル）スープ", "ハイブリッド出汁", "クロススープ", "ミックススープ"],
+                correct: 0,
+                explanation: "動物系の強いコクと魚介系の繊細な風味を両立させるため、別々に取った出汁を合わせる技法を「Wスープ（ダブルスープ）」と呼びます。"
+            },
+            {
+                category: "トッピング",
+                question: "山形県「赤湯辛味噌ラーメン」でスープの中央にのせられている名物トッピングは？",
+                options: ["赤辛味噌玉", "キムチ豆板醤", "ラー油ワンタン", "明太子"],
+                correct: 0,
+                explanation: "唐辛子・ニンニク・コショウ等を練り込んだ「赤辛味噌玉」が中央に置かれ、食べ進めながら少しずつ溶かして味の変化を楽しみます。"
+            },
+            {
+                category: "雑学",
+                question: "徳島ラーメン（茶系）を食べる際、地元で最もポピュラーな「一緒に注文する食べ物」は？",
+                options: ["チャーハン", "白ご飯（ライス）", "水餃子", "替玉"],
+                correct: 1,
+                explanation: "徳島ラーメンは甘辛く煮込んだ豚バラ肉と生卵がのり、すき焼きのように味が非常に濃厚なため、地元では「ご飯のおかず」として白ご飯と共に食べます。"
+            }
+        ];
+
+        // ==========================================
+        // 3. GLOSSARY & ETIQUETTE
+        // ==========================================
+        const glossaryTerms = [
+            { term: "カエシ（タレ）", desc: "ラーメンの味の軸となる濃縮調味料。醤油・塩・味噌などをベースに昆布やみりん、アミノ酸などをブレンドして作成。" },
+            { term: "かんすい（鹹水）", desc: "ラーメンの麺特有の黄色み、小麦の香り、独特のツルツル感とコシを生み出すアルカリ塩水溶液。" },
+            { term: "加水率（かすいりつ）", desc: "小麦粉に対する水の重量比。35%以上（多加水麺）はツルツルモチモチに、30%以下（低加水麺）はスープをよく吸い込みます。" },
+            { term: "天地返し（てんちがえし）", desc: "二郎系などで山盛りのヤサイと麺の位置を途中で上下ひっくり返し、麺がスープを吸って伸びるのを防ぐプロの技。" },
+            { term: "呼び戻し（よびもどし）", desc: "久留米豚骨の技法。スープの寸胴を空にせず、減った分だけ新しい豚骨と水を継ぎ足しながら半世紀煮込み続ける技。" },
+            { term: "スープ割（すーぷわり）", desc: "つけ麺を食べ終わった後、残った濃厚なつけ汁に温かい和風出汁を注いでもらい、最後の一滴まで楽しむ作法。" }
+        ];
+
+        const etiquetteTips = [
+            { title: "音を立ててすするのが正解！", desc: "日本では麺をズズッと音を立ててすする（Slurping）ことで、空気が混ざりスープの香りと旨味が鼻に抜け、熱い麺の火傷も防げます。" },
+            { title: "食券購入と行列のマナー", desc: "人気店では「食券を買ってから並ぶ店」と「案内されてから買う店」があります。店頭の貼り紙や案内に注意しましょう。" },
+            { title: "食べ終わったら長居しない", desc: "ラーメン店、特にカウンターメインの店舗は回転率が命。食べ終えたらスマホを眺めず、外で待つ人へ席を譲るのが粋なマナーです。" },
+            { title: "レンゲの使い方", desc: "レンゲの上に麺と具をのせてミニラーメンを作って食べると、服へのスープの跳ね返りを防ぎ、スープと麺の一体感を味わえます。" }
+        ];
+
+        // ==========================================
+        // 4. APP STATE
+        // ==========================================
+        let activeSoupFilter = 'all';
+        let activeRegionFilter = 'all';
+        let userLearnedIds = JSON.parse(localStorage.getItem('ramen_learned_ids_v2') || '[]');
+
+        let currentQuizIndex = 0;
+        let quizScore = 0;
+
+        let customBowlState = {
+            dashi: 'tonkotsu',
+            tare: 'shoyu',
+            noodle: 'straight-thin',
+            toppings: ['chashu', 'negui']
+        };
+
+        const dashiData = {
+            'tonkotsu': { name: 'まろやか豚骨', kotteri: 5, kire: 2, umami: 4, color: '#D2B48C' },
+            'tori': { name: '鶏ガラ清湯', kotteri: 2, kire: 3, umami: 4, color: '#E6C200' },
+            'niboshi': { name: '濃厚煮干し', kotteri: 2, kire: 4, umami: 5, color: '#6E6E6E' },
+            'gyukotsu': { name: '香ばし牛骨', kotteri: 3, kire: 3, umami: 5, color: '#C8A2C8' }
+        };
+
+        const tareData = {
+            'shoyu': { name: '芳醇濃口醤油', kireAdd: +1, colorTint: '#4A2511' },
+            'miso': { name: '火当て熟成味噌', kireAdd: +0, colorTint: '#B85C00' },
+            'shio': { name: '赤穂の極上塩', kireAdd: +2, colorTint: '#F5F5DC' }
+        };
+
+        const noodleData = {
+            'straight-thin': { name: '極細ストレート麺', styleMatch: '博多・長浜系' },
+            'medium-curly': { name: '中太ちぢれ黄色麺', styleMatch: '札幌・東京系' },
+            'flat-thick': { name: '多加水平打ち手揉み', styleMatch: '喜多方・佐野系' },
+            'extra-thick': { name: 'ワシワシ極太麺', styleMatch: '二郎・家系' }
+        };
+
+        const toppingsData = {
+            'chashu': { name: 'チャーシュー', icon: 'fa-drumstick-bite' },
+            'ajitama': { name: '味付け玉子', icon: 'fa-egg' },
+            'menma': { name: '極太メンマ', icon: 'fa-bars' },
+            'nori': { name: '大判海苔', icon: 'fa-note-sticky' },
+            'negui': { name: '九条ネギ', icon: 'fa-seedling' },
+            'seabura': { name: '背脂（アブラ）', icon: 'fa-snowflake' }
+        };
+
+
+        // ==========================================
+        // 5. APP INITIALIZATION
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            // Restore learned items
+            ramenData.forEach(r => {
+                if (userLearnedIds.includes(r.id)) r.learned = true;
+            });
+
+            updateProgressHeader();
+            renderSvgMapPins();
+            renderMapRamenList();
+            renderEncyclopediaGrid();
+            renderGlossary();
+            initCustomizerOptions();
+            updateCustomizerView();
+        });
+
+        function switchTab(tabKey) {
+            document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.remove('tab-active'));
+            document.getElementById(`tab-${tabKey}`).classList.add('tab-active');
+
+            ['map', 'encyclopedia', 'quiz', 'builder', 'glossary'].forEach(sec => {
+                const el = document.getElementById(`section-${sec}`);
+                if (sec === tabKey) el.classList.remove('hidden');
+                else el.classList.add('hidden');
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateProgressHeader() {
+            const learnedCount = ramenData.filter(r => r.learned).length;
+            const total = ramenData.length;
+            const pct = Math.round((learnedCount / total) * 100);
+
+            document.getElementById('header-progress-text').innerText = `${learnedCount} / ${total} (${pct}%)`;
+            document.getElementById('header-progress-bar').style.width = `${pct}%`;
+        }
+
+        function toggleLearned(ramenId) {
+            const item = ramenData.find(r => r.id === ramenId);
+            if (!item) return;
+
+            item.learned = !item.learned;
+            if (item.learned) {
+                if (!userLearnedIds.includes(ramenId)) userLearnedIds.push(ramenId);
+            } else {
+                userLearnedIds = userLearnedIds.filter(id => id !== ramenId);
+            }
+
+            localStorage.setItem('ramen_learned_ids_v2', JSON.stringify(userLearnedIds));
+            updateProgressHeader();
+            renderSvgMapPins();
+            renderMapRamenList();
+            renderEncyclopediaGrid();
+
+            const modalEl = document.getElementById('ramen-modal');
+            if (!modalEl.classList.contains('hidden')) {
+                openModal(ramenId);
+            }
+        }
+
+
+        // ==========================================
+        // 6. SVG MAP & FILTER LOGIC (FIXED PIN ALIGNMENT)
+        // ==========================================
+        function filterBySoup(soup) {
+            activeSoupFilter = soup;
+            document.querySelectorAll('.soup-filter-btn').forEach(btn => {
+                if ((soup === 'all' && btn.innerText === 'すべて') || btn.innerText.includes(soup)) {
+                    btn.className = "soup-filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500 text-ramen-dark shadow transition";
+                } else {
+                    btn.className = "soup-filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-zinc-800 text-gray-300 hover:bg-zinc-700 transition";
+                }
+            });
+            applyFilters();
+        }
+
+        function filterByRegion(region) {
+            activeRegionFilter = region;
+            document.querySelectorAll('.region-filter-btn').forEach(btn => {
+                if ((region === 'all' && btn.innerText === '全国') || btn.innerText === region) {
+                    btn.className = "region-filter-btn px-2.5 py-1 text-xs rounded-md bg-amber-500 text-ramen-dark font-bold shadow";
+                } else {
+                    btn.className = "region-filter-btn px-2.5 py-1 text-xs rounded-md bg-zinc-800 text-gray-300 hover:bg-zinc-700";
+                }
+            });
+            applyFilters();
+        }
+
+        function getFilteredRamenList() {
+            return ramenData.filter(r => {
+                const matchSoup = (activeSoupFilter === 'all') || (r.soupType === activeSoupFilter);
+                const matchRegion = (activeRegionFilter === 'all') || (r.region === activeRegionFilter);
+                return matchSoup && matchRegion;
+            });
+        }
+
+        function applyFilters() {
+            const list = getFilteredRamenList();
+            document.getElementById('map-counter-text').innerText = `表示中: ${list.length}種類`;
+            renderSvgMapPins();
+            renderMapRamenList();
+        }
+
+        // RENDER PINS DIRECTLY INSIDE SVG SO THEY NEVER SHIFT!
+        function renderSvgMapPins() {
+            const container = document.getElementById('svg-pins-layer');
+            container.innerHTML = '';
+            const filtered = getFilteredRamenList();
+
+            filtered.forEach(r => {
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.setAttribute("class", "cursor-pointer group");
+                g.setAttribute("transform", `translate(${r.svgPos.x}, ${r.svgPos.y})`);
+                g.onclick = () => openModal(r.id);
+
+                // Determine Pin Color
+                let pinColorHex = "#FFB300"; // default
+                if (r.soupType === 'みそ') pinColorHex = "#D97706";
+                else if (r.soupType === 'しょうゆ') pinColorHex = "#B45309";
+                else if (r.soupType === '塩') pinColorHex = "#22D3EE";
+                else if (r.soupType === 'とんこつ') pinColorHex = "#FDBA74";
+                else if (r.soupType === '旨辛・個性派') pinColorHex = "#EF4444";
+
+                g.innerHTML = `
+                    <!-- Pulse aura -->
+                    <circle cx="0" cy="0" r="8" fill="${pinColorHex}" class="pin-pulse-circle" />
+                    <!-- Pin outer boundary -->
+                    <circle cx="0" cy="0" r="7" fill="${pinColorHex}" stroke="#FFF8E7" stroke-width="2" class="filter drop-shadow-md transition transform group-hover:scale-125" />
+                    <!-- Center core -->
+                    <circle cx="0" cy="0" r="2.5" fill="#181512" />
+                    <!-- Hover Tooltip inside SVG -->
+                    <g class="opacity-0 group-hover:opacity-100 transition duration-200 pointer-events-none" transform="translate(0, -14)">
+                        <rect x="-45" y="-18" width="90" height="20" rx="4" fill="#181512" stroke="#FFB300" stroke-width="1" />
+                        <text x="0" y="-4" fill="#FFF8E7" font-size="10" font-weight="bold" text-anchor="middle" font-family="Noto Sans JP">${r.name}</text>
+                    </g>
+                `;
+                container.appendChild(g);
+            });
+        }
+
+        function renderMapRamenList() {
+            const container = document.getElementById('map-ramen-list');
+            container.innerHTML = '';
+            const filtered = getFilteredRamenList();
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="p-8 text-center text-gray-400 text-sm bg-black/40 rounded-xl">条件に一致するラーメンが見つかりませんでした</div>`;
+                return;
+            }
+
+            filtered.forEach(r => {
+                const card = document.createElement('div');
+                card.className = "bg-black/50 hover:bg-black/80 border border-amber-900/40 hover:border-amber-500/60 rounded-xl p-3 flex items-center justify-between cursor-pointer transition shadow group";
+                card.onclick = () => openModal(r.id);
+
+                card.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <div class="w-9 h-9 ${r.badgeColor} rounded-lg flex items-center justify-center text-amber-100 font-bold text-xs shadow border border-amber-400/30">
+                            <i class="fa-solid fa-bowl-food"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h4 class="font-bold text-amber-100 text-xs sm:text-sm font-yuji group-hover:text-amber-300 transition">${r.name}</h4>
+                                ${r.learned ? '<span class="text-[9px] bg-amber-500/20 text-amber-300 border border-amber-400/30 px-1.5 py-0.2 rounded font-mono">習得済</span>' : ''}
+                            </div>
+                            <p class="text-[11px] text-gray-400">${r.locationName} ・ <span class="text-amber-300">${r.soupType}</span></p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-gray-500 text-xs group-hover:text-amber-400 transition transform group-hover:translate-x-0.5"></i>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+
+        // ==========================================
+        // 7. ENCYCLOPEDIA LOGIC
+        // ==========================================
+        function renderEncyclopediaGrid(query = '') {
+            const container = document.getElementById('encyclopedia-grid');
+            container.innerHTML = '';
+
+            const filtered = ramenData.filter(r => {
+                if (!query) return true;
+                const q = query.toLowerCase();
+                return r.name.toLowerCase().includes(q) ||
+                       r.region.toLowerCase().includes(q) ||
+                       r.locationName.toLowerCase().includes(q) ||
+                       r.soupType.toLowerCase().includes(q) ||
+                       r.dashi.toLowerCase().includes(q) ||
+                       r.famousShops.toLowerCase().includes(q);
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="col-span-full p-12 text-center text-gray-400">検索条件に合致するラーメンが見つかりませんでした</div>`;
+                return;
+            }
+
+            filtered.forEach(r => {
+                const card = document.createElement('div');
+                card.className = "bg-black/50 border border-amber-900/40 rounded-xl p-4 flex flex-col justify-between hover:border-amber-500/60 transition shadow-xl group";
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-[10px] bg-amber-950 text-amber-300 border border-amber-800 px-2 py-0.5 rounded-full">${r.region}</span>
+                            <button onclick="event.stopPropagation(); toggleLearned('${r.id}')" class="text-xs px-2 py-0.5 rounded border transition ${r.learned ? 'bg-amber-500 text-ramen-dark border-amber-400 font-bold' : 'bg-zinc-800 text-gray-400 border-zinc-700 hover:text-amber-200'}">
+                                <i class="fa-solid fa-check mr-1"></i> ${r.learned ? '習得済' : '未習得'}
+                            </button>
+                        </div>
+                        <h3 class="text-base sm:text-lg font-bold text-amber-100 font-yuji mb-1 group-hover:text-amber-300 transition">${r.name}</h3>
+                        <p class="text-xs text-gray-400 mb-2.5"><i class="fa-solid fa-location-dot text-amber-500 mr-1"></i>${r.locationName}</p>
+                        
+                        <p class="text-xs text-gray-300 leading-relaxed line-clamp-2 mb-3">
+                            ${r.description}
+                        </p>
+
+                        <div class="bg-amber-950/30 p-2 rounded border border-amber-900/30 text-[11px] text-amber-200/90 mb-3">
+                            <span class="font-bold text-amber-400 mr-1"><i class="fa-solid fa-store mr-1"></i>代表的名店:</span> ${r.famousShops}
+                        </div>
+                    </div>
+
+                    <div class="border-t border-amber-900/30 pt-3 flex justify-between items-center text-xs">
+                        <span class="text-amber-400"><i class="fa-solid fa-bowl-rice mr-1"></i> ${r.soupType}系</span>
+                        <button onclick="openModal('${r.id}')" class="text-amber-300 hover:text-amber-100 font-bold flex items-center gap-1">
+                            詳細を見る <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function searchRamenEncyclopedia() {
+            const q = document.getElementById('encyclopedia-search').value;
+            renderEncyclopediaGrid(q);
+        }
+
+
+        // ==========================================
+        // 8. RAMEN DETAIL MODAL
+        // ==========================================
+        function openModal(ramenId) {
+            const r = ramenData.find(item => item.id === ramenId);
+            if (!r) return;
+
+            const modalContent = document.getElementById('modal-content');
+            modalContent.innerHTML = `
+                <div class="space-y-5">
+                    <div class="border-b border-amber-900/50 pb-4 pr-8">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="text-xs bg-ramen-red text-amber-100 px-2 py-0.5 rounded font-semibold">${r.region}</span>
+                            <span class="text-xs text-amber-300"><i class="fa-solid fa-location-dot mr-1"></i>${r.locationName}</span>
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-bold font-yuji text-amber-100">${r.name}</h2>
+                    </div>
+
+                    <p class="text-xs sm:text-sm text-gray-200 leading-relaxed bg-black/50 p-4 rounded-xl border border-amber-900/40">
+                        ${r.description}
+                    </p>
+
+                    <!-- Specs -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                        <div class="bg-black/50 p-3 rounded-lg border border-amber-900/30">
+                            <span class="text-gray-400 block mb-1 font-semibold"><i class="fa-solid fa-cloud-sun text-amber-400 mr-1"></i>出汁ベース</span>
+                            <span class="text-amber-200 font-bold">${r.dashi}</span>
+                        </div>
+                        <div class="bg-black/50 p-3 rounded-lg border border-amber-900/30">
+                            <span class="text-gray-400 block mb-1 font-semibold"><i class="fa-solid fa-bottle-droplet text-amber-400 mr-1"></i>タレ・カエシ</span>
+                            <span class="text-amber-200 font-bold">${r.tare}</span>
+                        </div>
+                        <div class="bg-black/50 p-3 rounded-lg border border-amber-900/30">
+                            <span class="text-gray-400 block mb-1 font-semibold"><i class="fa-solid fa-wheat-awn text-amber-400 mr-1"></i>麺の特徴</span>
+                            <span class="text-amber-200 font-bold">${r.noodle}</span>
+                        </div>
+                    </div>
+
+                    <!-- Famous Shops Bar -->
+                    <div class="bg-amber-950/60 p-3 rounded-xl border border-amber-800/50 text-xs">
+                        <span class="text-amber-400 font-bold block mb-1"><i class="fa-solid fa-store mr-1.5"></i>全国に轟く代表的老舗・有名店</span>
+                        <span class="text-amber-100 font-mono">${r.famousShops}</span>
+                    </div>
+
+                    <!-- Topping Badges -->
+                    <div>
+                        <h4 class="text-xs font-bold text-amber-300 mb-2 uppercase tracking-wider"><i class="fa-solid fa-layer-group mr-1"></i> 定番トッピング具材</h4>
+                        <div class="flex flex-wrap gap-1.5 text-xs">
+                            ${r.toppings.map(t => `<span class="bg-amber-950 text-amber-200 border border-amber-800 px-2.5 py-1 rounded-lg">${t}</span>`).join('')}
+                        </div>
+                    </div>
+
+                    <!-- History & Trivia -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-amber-900/40 text-xs">
+                        <div class="bg-black/40 p-3.5 rounded-xl border border-zinc-800 space-y-1">
+                            <h5 class="font-bold text-amber-400 font-yuji"><i class="fa-solid fa-landmark mr-1"></i> 発祥と歴史ルーツ</h5>
+                            <p class="text-gray-300 leading-relaxed">${r.history}</p>
+                        </div>
+                        <div class="bg-black/40 p-3.5 rounded-xl border border-zinc-800 space-y-1">
+                            <h5 class="font-bold text-amber-400 font-yuji"><i class="fa-solid fa-lightbulb mr-1"></i> 通の豆知識＆食べ方</h5>
+                            <p class="text-gray-300 leading-relaxed">${r.trivia}</p>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-amber-900/40 flex justify-between items-center">
+                        <button onclick="toggleLearned('${r.id}')" class="px-4 py-2 text-xs font-bold rounded-xl transition flex items-center gap-2 ${r.learned ? 'bg-amber-500 text-ramen-dark hover:bg-amber-400' : 'bg-ramen-red text-amber-100 hover:bg-red-700'}">
+                            <i class="fa-solid fa-circle-check"></i> ${r.learned ? '習得状態: 習得済み (解除)' : 'このラーメンを習得済みに登録'}
+                        </button>
+                        <button onclick="closeModal()" class="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-gray-300 text-xs rounded-xl font-bold">
+                            閉じる
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            const modalEl = document.getElementById('ramen-modal');
+            modalEl.classList.remove('hidden');
+            setTimeout(() => modalEl.classList.remove('opacity-0'), 10);
+        }
+
+        function closeModal() {
+            const modalEl = document.getElementById('ramen-modal');
+            modalEl.classList.add('opacity-0');
+            setTimeout(() => modalEl.classList.add('hidden'), 300);
+        }
+
+
+        // ==========================================
+        // 9. QUIZ ENGINE
+        // ==========================================
+        function startQuiz() {
+            currentQuizIndex = 0;
+            quizScore = 0;
+
+            document.getElementById('quiz-start-screen').classList.add('hidden');
+            document.getElementById('quiz-result-screen').classList.add('hidden');
+            document.getElementById('quiz-play-screen').classList.remove('hidden');
+
+            renderQuizQuestion();
+        }
+
+        function renderQuizQuestion() {
+            const q = quizQuestions[currentQuizIndex];
+            document.getElementById('quiz-progress-text').innerText = `第 ${currentQuizIndex + 1} / ${quizQuestions.length} 問`;
+            document.getElementById('quiz-score-live').innerText = `現在のスコア: ${quizScore}点`;
+            document.getElementById('quiz-category').innerText = q.category;
+            document.getElementById('quiz-question').innerText = q.question;
+
+            document.getElementById('quiz-explanation-box').classList.add('hidden');
+
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = '';
+
+            q.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "quiz-opt-btn w-full text-left bg-black/50 hover:bg-black/90 border border-amber-900/40 p-3.5 rounded-xl text-sm text-gray-200 transition font-medium flex items-center justify-between";
+                btn.onclick = () => selectQuizAnswer(idx);
+                btn.innerHTML = `
+                    <span><strong class="text-amber-400 mr-2">${['A', 'B', 'C', 'D'][idx]}.</strong> ${optText}</span>
+                    <i class="fa-regular fa-circle text-gray-600"></i>
+                `;
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function selectQuizAnswer(selectedIdx) {
+            const q = quizQuestions[currentQuizIndex];
+            const buttons = document.querySelectorAll('.quiz-opt-btn');
+
+            buttons.forEach(btn => btn.disabled = true);
+
+            const expBox = document.getElementById('quiz-explanation-box');
+            const badgeEl = document.getElementById('quiz-result-badge');
+            const expText = document.getElementById('quiz-explanation-text');
+
+            if (selectedIdx === q.correct) {
+                quizScore += 10;
+                buttons[selectedIdx].classList.add('bg-emerald-950/80', 'border-emerald-500', 'text-emerald-200');
+                badgeEl.className = "flex items-center gap-2 font-bold text-sm text-emerald-400";
+                badgeEl.innerHTML = `<i class="fa-solid fa-circle-check text-base"></i> 正解！(+10点)`;
+            } else {
+                buttons[selectedIdx].classList.add('bg-rose-950/80', 'border-rose-500', 'text-rose-200');
+                buttons[q.correct].classList.add('bg-emerald-950/40', 'border-emerald-500/60');
+                badgeEl.className = "flex items-center gap-2 font-bold text-sm text-rose-400";
+                badgeEl.innerHTML = `<i class="fa-solid fa-circle-xmark text-base"></i> 不正解... (正解: ${['A', 'B', 'C', 'D'][q.correct]})`;
+            }
+
+            expText.innerText = q.explanation;
+            expBox.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuizIndex++;
+            if (currentQuizIndex < quizQuestions.length) {
+                renderQuizQuestion();
+            } else {
+                showQuizResults();
+            }
+        }
+
+        function showQuizResults() {
+            document.getElementById('quiz-play-screen').classList.add('hidden');
+            document.getElementById('quiz-result-screen').classList.remove('hidden');
+
+            document.getElementById('quiz-result-score').innerText = `${quizScore} / 100 点`;
+
+            let rank = "";
+            let desc = "";
+
+            if (quizScore >= 90) {
+                rank = "麺聖（ラーメンマスター）級";
+                desc = "日本全国のご当地ラーメンの歴史・技法・出汁の特性を完全に習得した最高峰のラーメン博士です！";
+                confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+            } else if (quizScore >= 70) {
+                rank = "ラーメン通 級";
+                desc = "全国のご当地ラーメン文化に非常に精通しています！あと一歩で最高称号達成です。";
+            } else if (quizScore >= 50) {
+                rank = "ラーメン愛好家 級";
+                desc = "基本的なラーメン知識をお持ちです。図鑑で復習して満点を目指しましょう！";
+            } else {
+                rank = "ラーメン見習い 級";
+                desc = "全国にはまだまだ奥深いご当地ラーメンの魅力が広がっています。図鑑で学びを深めましょう！";
+            }
+
+            document.getElementById('quiz-result-rank').innerText = rank;
+            document.getElementById('quiz-result-desc').innerText = desc;
+        }
+
+
+        // ==========================================
+        // 10. SIMULATOR LOGIC
+        // ==========================================
+        function initCustomizerOptions() {
+            const dashiContainer = document.getElementById('builder-dashi-options');
+            dashiContainer.innerHTML = Object.keys(dashiData).map(key => `
+                <button onclick="setCustomParam('dashi', '${key}')" class="dashi-btn border p-2.5 rounded-lg text-left transition ${customBowlState.dashi === key ? 'bg-amber-500 text-ramen-dark border-amber-400 font-bold' : 'bg-zinc-800 text-gray-300 border-zinc-700'}">
+                    ${dashiData[key].name}
+                </button>
+            `).join('');
+
+            const tareContainer = document.getElementById('builder-tare-options');
+            tareContainer.innerHTML = Object.keys(tareData).map(key => `
+                <button onclick="setCustomParam('tare', '${key}')" class="tare-btn border p-2.5 rounded-lg text-left transition ${customBowlState.tare === key ? 'bg-amber-500 text-ramen-dark border-amber-400 font-bold' : 'bg-zinc-800 text-gray-300 border-zinc-700'}">
+                    ${tareData[key].name}
+                </button>
+            `).join('');
+
+            const noodleContainer = document.getElementById('builder-noodle-options');
+            noodleContainer.innerHTML = Object.keys(noodleData).map(key => `
+                <button onclick="setCustomParam('noodle', '${key}')" class="noodle-btn border p-2.5 rounded-lg text-left transition ${customBowlState.noodle === key ? 'bg-amber-500 text-ramen-dark border-amber-400 font-bold' : 'bg-zinc-800 text-gray-300 border-zinc-700'}">
+                    ${noodleData[key].name}
+                </button>
+            `).join('');
+
+            const toppingContainer = document.getElementById('builder-topping-options');
+            toppingContainer.innerHTML = Object.keys(toppingsData).map(key => {
+                const isSelected = customBowlState.toppings.includes(key);
+                return `
+                    <button onclick="toggleCustomTopping('${key}')" class="topping-btn border p-2 rounded-lg text-left transition flex items-center gap-1.5 ${isSelected ? 'bg-amber-500 text-ramen-dark border-amber-400 font-bold' : 'bg-zinc-800 text-gray-300 border-zinc-700'}">
+                        <i class="fa-solid ${toppingsData[key].icon}"></i> ${toppingsData[key].name}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function setCustomParam(type, key) {
+            customBowlState[type] = key;
+            initCustomizerOptions();
+            updateCustomizerView();
+        }
+
+        function toggleCustomTopping(toppingKey) {
+            if (customBowlState.toppings.includes(toppingKey)) {
+                customBowlState.toppings = customBowlState.toppings.filter(k => k !== toppingKey);
+            } else {
+                if (customBowlState.toppings.length < 4) {
+                    customBowlState.toppings.push(toppingKey);
+                }
+            }
+            initCustomizerOptions();
+            updateCustomizerView();
+        }
+
+        function resetCustomBowl() {
+            customBowlState = {
+                dashi: 'tonkotsu',
+                tare: 'shoyu',
+                noodle: 'straight-thin',
+                toppings: ['chashu', 'negui']
+            };
+            initCustomizerOptions();
+            updateCustomizerView();
+        }
+
+        function updateCustomizerView() {
+            const dObj = dashiData[customBowlState.dashi];
+            const tObj = tareData[customBowlState.tare];
+            const nObj = noodleData[customBowlState.noodle];
+
+            document.getElementById('bowl-soup-color').style.backgroundColor = dObj.color;
+
+            const toppingsLayer = document.getElementById('bowl-toppings-layer');
+            toppingsLayer.innerHTML = customBowlState.toppings.map(tKey => `
+                <div class="bg-black/80 border border-amber-400/60 text-amber-200 px-2.5 py-1 rounded-full text-xs font-bold shadow-lg flex items-center gap-1">
+                    <i class="fa-solid ${toppingsData[tKey].icon} text-amber-400"></i> ${toppingsData[tKey].name}
+                </div>
+            `).join('');
+
+            const generatedName = `${dObj.name} × ${tObj.name}`;
+            document.getElementById('builder-created-name').innerText = generatedName;
+            document.getElementById('builder-matched-style').innerText = `最も親和性が高いスタイル: ${nObj.styleMatch}`;
+
+            const kotteriVal = dObj.kotteri + (customBowlState.toppings.includes('seabura') ? 1 : 0);
+            const kireVal = Math.min(5, dObj.kire + tObj.kireAdd);
+            const umamiVal = dObj.umami;
+
+            document.getElementById('stat-kotteri-val').innerText = `Lv.${kotteriVal}`;
+            document.getElementById('stat-kotteri-bar').style.width = `${(kotteriVal / 5) * 100}%`;
+
+            document.getElementById('stat-kire-val').innerText = `Lv.${kireVal}`;
+            document.getElementById('stat-kire-bar').style.width = `${(kireVal / 5) * 100}%`;
+
+            document.getElementById('stat-umami-val').innerText = `Lv.${umamiVal}`;
+            document.getElementById('stat-umami-bar').style.width = `${(umamiVal / 5) * 100}%`;
+        }
+
+        // ==========================================
+        // 11. GLOSSARY RENDERER
+        // ==========================================
+        function renderGlossary() {
+            const termsContainer = document.getElementById('glossary-terms-list');
+            termsContainer.innerHTML = glossaryTerms.map(item => `
+                <div class="bg-black/40 border border-amber-900/30 p-3.5 rounded-xl space-y-1">
+                    <h4 class="font-bold text-amber-200 text-sm font-yuji">${item.term}</h4>
+                    <p class="text-xs text-gray-300 leading-relaxed">${item.desc}</p>
+                </div>
+            `).join('');
+
+            const etiquetteContainer = document.getElementById('glossary-etiquette-list');
+            etiquetteContainer.innerHTML = etiquetteTips.map(item => `
+                <div class="bg-black/40 border border-amber-900/30 p-3.5 rounded-xl space-y-1">
+                    <h4 class="font-bold text-amber-300 text-sm font-yuji flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-info text-amber-500"></i> ${item.title}
+                    </h4>
+                    <p class="text-xs text-gray-300 leading-relaxed">${item.desc}</p>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
